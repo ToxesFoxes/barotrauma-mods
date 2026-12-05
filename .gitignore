@@ -20,3 +20,6 @@ lua/FreeItemWindows/sonar_positions.txt
 
 # правки чужих модов из Мастерской — только локально, свой git внутри
 workshop-fixes/
+
+# упаковка модов (scripts/package.ps1)
+dist/

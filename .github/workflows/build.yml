@@ -1,0 +1,110 @@
+# Build the C# plugins, pack every mod into a zip for LocalMods, publish a GitHub Release on tags v*.
+#
+# Game DLLs are never stored in this repository. The plugins compile against Barotrauma.dll and friends
+# built here from the game's public source (github.com/FakeFishGames/Barotrauma) at the commit of the
+# game version the mods target; the result is cached, so the game is compiled once per version.
+
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["**.md", "docs/**", "scripts/*.py"]
+  pull_request:
+    paths-ignore: ["**.md", "docs/**", "scripts/*.py"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # game version the plugins are built against: commit "v1.15.34.1 (DLC release)" in FakeFishGames/Barotrauma
+  BAROTRAUMA_VERSION: 1.15.34.1
+  BAROTRAUMA_COMMIT: 96009eaeff8668247ee5667aa008f7cd41f6fc3c
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore cached game reference DLLs
+        id: refs-cache
+        uses: actions/cache@v4
+        with:
+          path: refs
+          key: barotrauma-refs-${{ env.BAROTRAUMA_COMMIT }}
+
+      - name: Check out game source
+        if: steps.refs-cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: FakeFishGames/Barotrauma
+          ref: ${{ env.BAROTRAUMA_COMMIT }}
+          path: baro-src
+          fetch-depth: 1
+          sparse-checkout: |
+            Barotrauma/BarotraumaClient
+            Barotrauma/BarotraumaShared
+            Libraries
+
+      - name: Build game client from source
+        if: steps.refs-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          dotnet build baro-src/Barotrauma/BarotraumaClient/WindowsClient.csproj -c Release -p:Platform=x64 -nologo -v:minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $bin = "baro-src/Barotrauma/bin/ReleaseWindows"
+          New-Item -ItemType Directory -Force refs | Out-Null
+          foreach ($dll in "Barotrauma", "BarotraumaCore", "0Harmony", "MonoGame.Framework.Windows.NetStandard", "XNATypes") {
+            $f = Get-ChildItem $bin -Recurse -Filter "$dll.dll" | Select-Object -First 1
+            if (-not $f) { throw "$dll.dll not found under $bin" }
+            Copy-Item $f.FullName refs/
+          }
+          Get-ChildItem refs | ForEach-Object { "{0}  {1}" -f $_.Name, [Reflection.AssemblyName]::GetAssemblyName($_.FullName).Version }
+
+      - name: Build plugins
+        shell: pwsh
+        run: dotnet build barotrauma-mods.sln -c Release -p:BaroDir="${{ github.workspace }}\refs" -p:NoDeploy=true -nologo
+
+      - name: Pack mods
+        shell: pwsh
+        run: ./scripts/package.ps1 -Out dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mods
+          path: dist/*.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mods
+          path: dist
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cat > notes.md <<EOF
+          Built for Barotrauma ${BAROTRAUMA_VERSION}. Each zip holds one mod folder:
+          unpack it into \`<game>/LocalMods/\` and enable the mod in the Mods menu.
+          C# plugins (UltrawideMenuFix, CrewLimitFix, StoreCompact, UIDevTools) are Windows client-only and need
+          permission to run C# mods. When updating, keep your own \`*.txt\` settings files.
+          EOF
+          gh release create "$TAG" dist/*.zip --repo "$GITHUB_REPOSITORY" --title "$TAG" \
+            --notes-file notes.md --generate-notes --verify-tag

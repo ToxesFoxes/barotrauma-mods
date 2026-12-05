@@ -1,5 +1,21 @@
 # barotrauma-mods
 
+[![Build](https://github.com/ToxesFoxes/barotrauma-mods/actions/workflows/build.yml/badge.svg)](https://github.com/ToxesFoxes/barotrauma-mods/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/ToxesFoxes/barotrauma-mods)](https://github.com/ToxesFoxes/barotrauma-mods/releases/latest)
+
+**Barotrauma mods** for game version 1.15 (Home & Harbor), Windows client: C# plugins for the game's built-in
+LuaCs / plugin system (Harmony patches) and Lua mods.
+**UltrawideMenuFix** — ultrawide / 21:9 / 32:9 support for the main menu (3440×1440 and wider) with draggable menu panels;
+**CrewLimitFix** — removes the 16 crew members hire limit; **StoreCompact** — compact store (shop) rows;
+**UIDevTools** — in-game UI inspector and a Figma-like browser UI editor for modders;
+**StorageTerminal** — storage terminal: search every container on the submarine, inventory overview, lists, item
+transfer by bot crew; **FreeItemWindows** — move item / container windows anywhere on screen;
+**SmarterBotAIFix** — Smarter Bot AI fix for the LuaCs sandbox.
+Ready-to-install zips for `LocalMods` are on the [Releases](https://github.com/ToxesFoxes/barotrauma-mods/releases) page.
+Documentation below is in Russian.
+
+---
+
 Мои моды для [Barotrauma](https://barotraumagame.com/) (проверено на 1.15.34.1, клиент Windows).
 C#-плагины для встроенного в игру LuaCs, Lua-моды и пара утилит для сейвов.
 
@@ -41,6 +57,9 @@ Python 3, без зависимостей. Запускать при закры�
 
 Папка мода копируется в `<игра>\LocalMods\<ИмяМода>` и включается в меню «Моды».
 
+Проще всего взять готовый архив со страницы [Releases](https://github.com/ToxesFoxes/barotrauma-mods/releases):
+в каждом zip одна папка мода — распаковать её в `LocalMods`. При обновлении не затирайте свои файлы настроек `*.txt`.
+
 - **Lua-моды** — скопировать папку из `lua/` целиком. Нужен встроенный в игру LuaCs (есть начиная с 1.15).
 - **C#-плагины** — собрать (см. ниже): сборка сама кладёт мод в `LocalMods`. Либо вручную положить в
   `LocalMods\<ИмяМода>` собранную DLL и всё из папки `mod/` плагина.
@@ -73,12 +92,27 @@ DLL и файлы из `mod/` (`filelist.xml`, `PluginInfo.xml`). Файлы н�
 их там ещё нет — свои значения не затираются. Отключить копирование: `-p:NoDeploy=true`;
 другая папка: `-p:ModDir=...`. При запущенной игре DLL занята — закройте игру перед сборкой.
 
+Упаковать все моды в zip, как в релизе: `dotnet build -c Release -p:NoDeploy=true`, затем
+`powershell -File scripts/package.ps1` → `dist/<Мод>.zip` (в архив попадают только файлы под git).
+
+## Автосборка и релизы
+
+[.github/workflows/build.yml](.github/workflows/build.yml) на каждый push в `main` и pull request собирает плагины
+и выкладывает zip всех модов артефактом сборки. DLL игры в репозитории нет: CI собирает `Barotrauma.dll` и
+остальные сборки из открытых исходников игры ([FakeFishGames/Barotrauma](https://github.com/FakeFishGames/Barotrauma))
+на коммите нужной версии и кэширует их. Версия задана в начале workflow (`BAROTRAUMA_VERSION`, `BAROTRAUMA_COMMIT`) —
+после обновления игры поменять обе строки.
+
+Релиз: тег `v*` (например, `git tag v1.0.0 && git push origin v1.0.0`) — workflow собирает моды и публикует
+GitHub Release с zip каждого мода.
+
 ## Структура
 
 ```
 plugins/<Мод>/          C#-плагин: .csproj, Plugin.cs, mod/ (файлы мода, кроме DLL)
 lua/<Мод>/              Lua-мод в том виде, как лежит в LocalMods
-scripts/                утилиты для сейвов
+scripts/                утилиты для сейвов, package.ps1 — упаковка модов в zip
+.github/workflows/      автосборка и релизы
 docs/                   заметки и планы
 Directory.Build.props   общий путь к игре (BaroDir)
 Directory.Build.targets копирование собранного мода в LocalMods
