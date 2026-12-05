@@ -59,6 +59,9 @@ jobs:
         if: steps.refs-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
+          # the game source sits inside our checkout: stop MSBuild from picking up our Directory.Build.* files
+          Set-Content baro-src/Directory.Build.props "<Project />"
+          Set-Content baro-src/Directory.Build.targets "<Project />"
           dotnet build baro-src/Barotrauma/BarotraumaClient/WindowsClient.csproj -c Release -p:Platform=x64 -nologo -v:minimal
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $bin = "baro-src/Barotrauma/bin/ReleaseWindows"
