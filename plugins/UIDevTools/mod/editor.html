@@ -1,0 +1,1311 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI DevTools</title>
+<style>
+:root{
+  --bg:#1e1e1e; --panel:#2c2c2c; --panel2:#252525; --line:#3a3a3a; --text:#e6e6e6; --dim:#9a9a9a; --faint:#666;
+  --accent:#0d99ff; --accent2:#0b7fd6; --sel:#ff9a2e; --edit:#ffd24a; --hover:#0d99ff; --guide:#ff24bd; --red:#f24822; --ok:#14ae5c;
+  --font: Inter, "Segoe UI", system-ui, sans-serif; --mono: "JetBrains Mono", Consolas, monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:12px/1.35 var(--font);overflow:hidden;user-select:none}
+button,input,select{font:inherit;color:inherit}
+#app{display:grid;grid-template-columns:var(--lw,270px) 1fr var(--rw,300px);grid-template-rows:40px 1fr 24px;height:100%}
+/* верхняя панель */
+#top{grid-column:1/4;display:flex;align-items:center;gap:6px;padding:0 8px;background:var(--panel);border-bottom:1px solid var(--line)}
+#top .logo{font-weight:700;color:var(--sel);letter-spacing:.04em;margin-right:6px}
+.chip{padding:2px 8px;border-radius:10px;background:#383838;color:var(--dim);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--faint);display:inline-block;margin-right:5px;vertical-align:middle}
+.dot.on{background:var(--ok)} .dot.err{background:var(--red)}
+.tb{height:28px;padding:0 10px;border:0;border-radius:5px;background:transparent;cursor:pointer;color:var(--text);white-space:nowrap}
+.tb:hover{background:#3a3a3a} .tb.on{background:var(--accent);color:#fff} .tb:disabled{opacity:.35;cursor:default;background:transparent}
+.tb.primary{background:var(--accent);color:#fff} .tb.primary:hover{background:var(--accent2)}
+.sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.grow{flex:1}
+#zoomSel{background:transparent;border:0;padding:4px;border-radius:4px;cursor:pointer}
+#zoomSel:hover{background:#3a3a3a}
+/* панели */
+.side{background:var(--panel);display:flex;flex-direction:column;min-height:0}
+#left{border-right:1px solid var(--line)} #right{border-left:1px solid var(--line)}
+.ph{padding:10px 12px 6px;font-weight:600;display:flex;align-items:center;gap:6px}
+.ph .muted{font-weight:400;color:var(--dim)}
+#search{margin:0 10px 6px;padding:5px 8px;border-radius:4px;border:1px solid transparent;background:#383838;outline:0}
+#search:focus{border-color:var(--accent)}
+#layers{flex:1;overflow:auto;padding-bottom:20px}
+.row{display:flex;align-items:center;height:24px;padding-right:8px;cursor:default;white-space:nowrap;border:1px solid transparent}
+.row:hover{border-color:var(--accent)}
+.row.sel{background:rgba(13,153,255,.25)} .row.sel:hover{border-color:transparent}
+.row.hid{opacity:.45}
+.row .car{width:16px;text-align:center;color:var(--dim);flex:none;font-size:9px;cursor:pointer}
+.row .ic{width:16px;height:16px;flex:none;margin-right:5px;border-radius:3px;font:700 9px/16px var(--mono);text-align:center;color:#ccc;background:#444}
+.ic.F{background:#3d3d3d} .ic.T{background:#5b4a8a} .ic.B{background:#2d6e4e} .ic.L{background:#7a5a22} .ic.G{background:#24607a} .ic.X{background:#6a2b2b}
+.row .nm{overflow:hidden;text-overflow:ellipsis}
+.row .ud{color:var(--dim);margin-left:5px;overflow:hidden;text-overflow:ellipsis}
+.row .txt{color:#b9a7ff;margin-left:5px;overflow:hidden;text-overflow:ellipsis;max-width:140px}
+.row .ed{width:6px;height:6px;border-radius:50%;background:var(--edit);margin-left:auto;flex:none}
+/* холст */
+#stage{position:relative;overflow:hidden;background:#141414;cursor:default}
+#stage.pan{cursor:grab} #stage.panning{cursor:grabbing}
+#stage.play{cursor:default;box-shadow:inset 0 0 0 2px #14ae5c}
+/* при захвате окна системный курсор попадает в видео - прячем его над холстом и рисуем свой */
+#stage.nocur, #stage.nocur *{cursor:none !important}
+#swCur{position:absolute;left:0;top:0;pointer-events:none;z-index:6;display:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.7))}
+#stage.nocur:not(.play) #swCur.in{display:block}
+#playBadge{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:none;padding:4px 12px;border-radius:12px;background:#14ae5c;color:#fff;font-weight:600;pointer-events:none;z-index:4;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#stage.play #playBadge{display:block}
+.tb.play.on{background:#14ae5c}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+.seg{display:flex;background:#383838;border-radius:6px;padding:2px;gap:2px}
+.seg .tb{height:24px;padding:0 8px} .seg .tb.on{background:var(--accent);color:#fff}
+.src{position:absolute;left:0;top:0;pointer-events:none;box-shadow:0 0 0 1px #333,0 8px 40px rgba(0,0,0,.6)}
+#streamCv{image-rendering:auto}
+#liveClip{overflow:hidden}
+#live{position:absolute;left:0;top:0;pointer-events:none}
+#shot{pointer-events:none;-webkit-user-drag:none;user-select:none;display:block;image-rendering:auto;box-shadow:0 0 0 1px #333,0 8px 40px rgba(0,0,0,.6)}
+#shot.px{image-rendering:pixelated}
+#ov{position:absolute;inset:0;pointer-events:none;overflow:visible}
+#hint{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);color:var(--dim);text-align:center;font-size:13px;line-height:1.7}
+#hint b{color:var(--text)}
+#ctx{position:fixed;display:none;min-width:220px;max-height:60vh;overflow:auto;background:#1f1f1f;border:1px solid #444;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.5);padding:4px;z-index:20}
+#ctx div{padding:5px 10px;border-radius:4px;white-space:nowrap;cursor:default}
+#ctx div:hover{background:var(--accent);color:#fff}
+.row .addb{margin-left:5px;color:var(--ok);font-weight:700;flex:none}
+.txtin{width:100%;height:26px;border-radius:4px;background:#383838;border:1px solid transparent;outline:0;padding:0 6px;font:12px var(--font)}
+.txtin:focus{border-color:var(--accent)}
+.pr.wide{grid-template-columns:96px 1fr 18px}
+#ctx .h{color:var(--dim);font-size:11px;pointer-events:none}
+/* свойства */
+#props{flex:1;overflow:auto;padding-bottom:30px}
+.sec{border-bottom:1px solid var(--line);padding:8px 12px 10px}
+.sec h4{margin:0 0 8px;font-size:11px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:6px}
+.sec h4 .muted{color:var(--dim);font-weight:400}
+.title{font-weight:600;font-size:13px;word-break:break-all}
+.path{font:11px var(--mono);color:var(--dim);word-break:break-all;margin-top:4px;cursor:pointer}
+.path:hover{color:var(--text)}
+.warn{margin-top:6px;color:var(--edit);font-size:11px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.pr{display:grid;grid-template-columns:96px 1fr 18px;align-items:center;gap:6px;margin-bottom:6px}
+.pr .lb{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr.edited .lb{color:var(--edit)}
+.pr .rs{opacity:0;cursor:pointer;color:var(--dim);text-align:center;border-radius:3px}
+.pr.edited .rs{opacity:1} .pr .rs:hover{background:#444;color:var(--text)}
+.num{display:flex;align-items:center;height:26px;border-radius:4px;background:#383838;border:1px solid transparent;min-width:0}
+.num:hover{border-color:#4a4a4a} .num:focus-within{border-color:var(--accent)}
+.num .sc{flex:none;width:18px;text-align:center;color:var(--dim);cursor:ew-resize;font-size:10px}
+.num input{flex:1;min-width:0;width:100%;height:100%;border:0;background:transparent;outline:0;padding:0 4px 0 0;font:11px var(--mono)}
+.multi{display:grid;gap:4px}
+select.sel{width:100%;height:26px;border-radius:4px;background:#383838;border:1px solid transparent;outline:0;padding:0 4px}
+select.sel:focus{border-color:var(--accent)}
+.tog{width:30px;height:16px;border-radius:8px;background:#555;position:relative;cursor:pointer}
+.tog::after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#ddd;transition:left .12s}
+.tog.on{background:var(--accent)} .tog.on::after{left:16px}
+.col{display:flex;gap:6px;align-items:center}
+.col input[type=color]{width:26px;height:26px;padding:0;border:0;border-radius:4px;background:none;cursor:pointer}
+.ap{display:grid;grid-template-columns:repeat(3,18px);gap:3px;padding:6px;background:#383838;border-radius:5px;width:max-content}
+.ap i{width:18px;height:18px;border-radius:3px;background:#4a4a4a;cursor:pointer;display:block}
+.ap i:hover{background:#666} .ap i.on{background:var(--accent)}
+.apw{display:flex;gap:18px;align-items:flex-start}
+.apw .cap{color:var(--dim);margin-bottom:4px}
+.editlist .e{display:flex;gap:6px;padding:3px 0;color:var(--dim);font:11px var(--mono);cursor:pointer}
+.editlist .e:hover{color:var(--text)}
+.editlist .e b{color:var(--edit);font-weight:400}
+#status{grid-column:1/4;display:flex;align-items:center;gap:12px;padding:0 10px;background:var(--panel2);border-top:1px solid var(--line);color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden}
+#status .err{color:var(--red)}
+.kbd{font:10px var(--mono);padding:0 4px;border:1px solid #555;border-radius:3px;color:var(--dim)}
+.resizer{position:absolute;top:40px;bottom:24px;width:5px;cursor:col-resize;z-index:5}
+.hint{margin:-3px 0 7px 102px;color:var(--faint);font:10px var(--mono)}
+.code{margin:0;padding:8px;border-radius:5px;background:#1a1a1a;border:1px solid #333;font:11px/1.45 var(--mono);color:#cfe3ff;white-space:pre-wrap;word-break:break-all;user-select:text;max-height:260px;overflow:auto}
+.code .cm{color:#6a8a6a}
+.mini{height:22px;padding:0 8px;border:0;border-radius:4px;background:#3a3a3a;cursor:pointer;margin-left:auto;font-size:11px}
+.mini:hover{background:var(--accent);color:#fff}
+.editlist .e{display:block;padding:5px 6px;margin:0 -6px;border-radius:4px;cursor:pointer;font:11px var(--mono);color:var(--dim)}
+.editlist .e:hover{background:#353535;color:var(--text)}
+.editlist .e.cur{background:rgba(13,153,255,.18)}
+.editlist .e .hd{display:flex;gap:6px;align-items:center;color:var(--text);font-family:var(--font)}
+.editlist .e .hd .x{margin-left:auto;opacity:.5;padding:0 4px;border-radius:3px} .editlist .e .hd .x:hover{opacity:1;background:#555}
+.editlist .e .ch{padding-left:8px} .editlist .e .ch b{color:var(--edit);font-weight:400}
+.editlist .e.gone{opacity:.55;cursor:default}
+.row .eye{margin-left:auto;width:18px;height:18px;display:none;align-items:center;justify-content:center;border-radius:3px;color:var(--dim);flex:none}
+.row:hover .eye,.row.hid .eye{display:flex} .row .eye:hover{background:#444;color:var(--text)}
+.row .pin{width:18px;height:18px;display:none;align-items:center;justify-content:center;border-radius:3px;color:var(--dim);flex:none;margin-left:2px}
+.row:hover .pin,.row .pin.on{display:flex} .row .pin:hover{background:#444;color:var(--text)} .row .pin.on{color:#22d3ee}
+.row .ed~.pin,.row .addb~.pin{margin-left:auto} .row .pin+.eye{margin-left:2px}
+.row .ed+.eye{margin-left:4px}
+#help{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:30}
+#help .box{background:#262626;border:1px solid #444;border-radius:10px;padding:18px 22px;min-width:520px;max-width:760px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#help h3{margin:0 0 12px;font-size:14px}
+#help .cols{display:grid;grid-template-columns:1fr 1fr;gap:4px 28px}
+#help .k{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px solid #333}
+#help .k span:first-child{color:var(--dim)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <span class="logo">UI DEVTOOLS</span><span class="chip" title="Версия редактора">v11</span>
+    <span class="chip"><span class="dot" id="conn"></span><span id="connText">connecting…</span></span>
+    <span class="chip" id="screenChip">—</span>
+    <div class="sep"></div>
+    <button class="tb" id="bUndo" title="Отменить (Ctrl+Z)" disabled>↶ Undo</button>
+    <button class="tb" id="bRedo" title="Повторить (Ctrl+Shift+Z / Ctrl+Y)" disabled>↷ Redo</button>
+    <div class="sep"></div>
+    <button class="tb play" id="bPlay" title="Режим игры: клики, колесо и клавиши на холсте уходят в игру (F8)">▶ Играть</button>
+    <div class="sep"></div>
+    <div class="seg" title="Откуда брать картинку игры">
+      <button class="tb" id="srcWindow" title="Захват окна игры браузером: 60 fps, полное разрешение, без нагрузки на игру. Браузер попросит выбрать окно Barotrauma">▣ Окно</button>
+      <button class="tb" id="srcStream" title="Поток кадров из игры (WebSocket, меняющиеся плитки): ~30 fps, половинное разрешение">≋ Поток</button>
+      <button class="tb" id="srcShot" title="Разовые снимки PNG: точно, но редко">◫ Снимок</button>
+    </div>
+    <span class="chip" id="fpsChip" title="Кадров в секунду на холсте">— fps</span>
+    <button class="tb" id="bBoxm" title="Отступы и раскладка выбранного: padding, сдвиг от якоря, промежутки flex (M)">⊡ Отступы</button>
+    <button class="tb" id="bLive" title="Обновлять снимок автоматически (только для «Снимок»)">● Live</button>
+    <button class="tb" id="bShot" title="Обновить снимок сейчас (R)">⟳</button>
+    <button class="tb" id="bBoxes" title="Показывать рамки всех элементов (B)">▢ Рамки</button>
+    <div class="grow"></div>
+    <select id="zoomSel" title="Масштаб: Ctrl+колесо, Shift+1 - вписать, Shift+0 - 100%">
+      <option value="fit">Вписать</option><option value="0.25">25%</option><option value="0.5">50%</option>
+      <option value="1">100%</option><option value="2">200%</option><option value="4">400%</option>
+    </select>
+    <div class="sep"></div>
+    <button class="tb" id="bAdd" title="Добавить дочерний элемент к выбранному (A)" disabled>＋ Добавить</button>
+    <button class="tb" id="bDel" title="Удалить добавленный элемент (Delete)" disabled>Удалить</button>
+    <button class="tb" id="bRevert" title="Вернуть исходные значения выбранного элемента" disabled>Revert</button>
+    <button class="tb primary" id="bExport" title="Записать правки в edits.json (Ctrl+S)">Export</button>
+    <button class="tb" id="bHelp" title="Горячие клавиши (?)">?</button>
+  </div>
+
+  <div class="side" id="left">
+    <div class="ph">Слои <span class="muted" id="layerCount"></span></div>
+    <input id="search" placeholder="Поиск: тип, UserData, текст" spellcheck="false">
+    <div id="layers"></div>
+  </div>
+
+  <div id="stage">
+    <div id="world">
+      <img id="shot" class="src" alt="" draggable="false">
+      <canvas id="streamCv" class="src" style="display:none"></canvas>
+      <div id="liveClip" class="src" style="display:none"><video id="live" muted playsinline autoplay></video></div>
+      <svg id="ov"></svg>
+    </div>
+    <div id="hint"></div>
+    <div id="swCur"></div>
+    <div id="playBadge">▶ Режим игры — клики и клавиши идут в игру · F8 выход · СКМ панорама</div>
+  </div>
+
+  <div class="side" id="right">
+    <div id="props"></div>
+  </div>
+
+  <div id="status">
+    <span id="stMsg">Готово</span>
+    <span class="grow"></span>
+    <span id="stCursor"></span>
+    <span><span class="kbd">Клик</span> выбрать · <span class="kbd">ПКМ</span> все слои под курсором · <span class="kbd">Esc</span> родитель · <span class="kbd">Enter</span> ребёнок · <span class="kbd">Alt</span> расстояния · <span class="kbd">Space</span>/<span class="kbd">СКМ</span> панорама · <span class="kbd">←↑→↓</span> сдвиг</span>
+  </div>
+</div>
+<div id="ctx"></div>
+<div id="help"><div class="box">
+  <h3>Горячие клавиши</h3>
+  <div class="cols">
+    <div class="k"><span>Выбрать</span><span>клик</span></div>
+    <div class="k"><span>Все слои под курсором</span><span>ПКМ</span></div>
+    <div class="k"><span>Глубже по стопке</span><span>двойной клик</span></div>
+    <div class="k"><span>Родитель / ребёнок</span><span>Esc / Enter</span></div>
+    <div class="k"><span>Соседний элемент</span><span>Tab / Shift+Tab</span></div>
+    <div class="k"><span>Сдвиг на 1 / 10 px</span><span>стрелки / Shift</span></div>
+    <div class="k"><span>Тащить без привязки</span><span>Ctrl</span></div>
+    <div class="k"><span>Ось / пропорции</span><span>Shift</span></div>
+    <div class="k"><span>Расстояния</span><span>Alt (держать)</span></div>
+    <div class="k"><span>Рамки всех элементов</span><span>B</span></div>
+    <div class="k"><span>Панорама</span><span>Space+мышь, СКМ</span></div>
+    <div class="k"><span>Масштаб</span><span>Ctrl+колесо</span></div>
+    <div class="k"><span>Вписать / 100% / к выбранному</span><span>Shift+1 / 0 / 2</span></div>
+    <div class="k"><span>Обновить снимок</span><span>R</span></div>
+    <div class="k"><span>Отменить / повторить</span><span>Ctrl+Z / Ctrl+Shift+Z</span></div>
+    <div class="k"><span>Экспорт в edits.json</span><span>Ctrl+S</span></div>
+    <div class="k"><span>Число: шаг</span><span>↑↓, Alt+колесо</span></div>
+    <div class="k"><span>Число: шаг ×10 / ×0.1</span><span>Shift / Ctrl</span></div>
+    <div class="k"><span>Число: протянуть</span><span>тащить букву слева</span></div>
+    <div class="k"><span>Режим игры вкл/выкл</span><span>F8</span></div>
+    <div class="k"><span>Добавить элемент / удалить</span><span>A / Delete</span></div>
+    <div class="k"><span>Отступы и раскладка</span><span>M</span></div>
+    <div class="k"><span>Эта подсказка</span><span>? / F1</span></div>
+  </div>
+</div></div>
+
+<script>
+"use strict";
+// ============================================================ API (реальный или mock)
+const MOCK = !/^https?:$/.test(location.protocol) || new URLSearchParams(location.search).has("mock");
+const api = MOCK ? makeMock() : {
+  async state(v){ return getJson(`/api/state?v=${v}`); },
+  async props(id){ return getJson(`/api/props?id=${id}`); },
+  async set(id, prop, value){ return postJson("/api/set", {id, prop, value}); },
+  async rect(id, r){ return postJson("/api/rect", {id, x:r.x, y:r.y, w:r.w, h:r.h}); },
+  async revert(id){ return postJson("/api/revert", {id}); },
+  async select(id){ return postJson("/api/select", {id}); },
+  async hover(id){ return postJson("/api/hover", {id}); },
+  async exportAll(){ return postJson("/api/export", {}); },
+  async edits(){ return getJson("/api/edits"); },
+  async code(id){ return getJson(`/api/code?id=${id}`); },
+  async kinds(){ return getJson("/api/kinds"); },
+  async add(parent, type){ return postJson("/api/add", {parent, type}); },
+  async remove(id){ return postJson("/api/remove", {id}); },
+  async shot(step){ const r = await fetch(`/api/shot?step=${step||1}&t=${Date.now()}`); if(!r.ok) throw new Error(await r.text()); return URL.createObjectURL(await r.blob()); },
+  async input(events){ return postJson("/api/input", {events}); }
+};
+async function getJson(url){ const r = await fetch(url); const j = await r.json(); if(!r.ok || j.error) throw new Error(j.error||r.status); return j; }
+async function postJson(url, body){ const r = await fetch(url,{method:"POST",body:JSON.stringify(body)}); const j = await r.json(); if(!r.ok || j.error) throw new Error(j.error||r.status); return j; }
+
+// ============================================================ состояние
+const S = {
+  v:-1, screen:"", W:1920, H:1080, tree:[], byId:new Map(), flat:[],
+  sel:0, hover:0, gameSel:0, props:null,
+  zoom:1, panX:40, panY:40, fitted:false,
+  live:true, boxes:false, alt:false, space:false, source:"stream", prefSource:"stream",
+  collapsed:new Set(), expanded:new Set(), filter:"", pins:new Set(), boxm:true,
+  undo:[], redo:[], connected:false, shotUrl:null, shotBusy:false, lastShotAt:0, dirtyShot:false,
+  drag:null, ctxItems:[]
+};
+const $ = id => document.getElementById(id);
+const stage=$("stage"), world=$("world"), shot=$("shot"), ov=$("ov"), layersEl=$("layers"), propsEl=$("props");
+
+function status(msg, err){ const el=$("stMsg"); el.textContent=msg; el.className = err ? "err" : ""; }
+
+// ============================================================ дерево
+function indexTree(tree){
+  S.byId.clear(); S.flat=[];
+  const walk=(n, parent, depth, ord, clips, hidden)=>{
+    n.parent=parent; n.depth=depth;
+    n.ord = (n.o!==undefined) ? n.o : ord;               // порядок отрисовки (выше = поверх)
+    n.clips = clips; n.hidden = hidden || !!n.hid;
+    n.x=n.r[0]; n.y=n.r[1]; n.w=n.r[2]; n.h=n.r[3];
+    S.byId.set(n.i, n); S.flat.push(n);
+    const myClips = n.clip ? clips.concat([n]) : clips;
+    (n.c||[]).forEach(ch=>walk(ch, n, depth+1, n.ord, myClips, n.hidden));
+  };
+  tree.forEach(n=>walk(n, null, 0, -1, [], false));
+}
+function label(n){ return n.t + (n.u ? " #"+n.u : ""); }
+function iconOf(t){
+  if (/TextBlock|TextBox/.test(t)) return ["T","T"];
+  if (/Button|TickBox/.test(t)) return ["B","B"];
+  if (/ListBox|DropDown|ScrollBar/.test(t)) return ["L","L"];
+  if (/LayoutGroup/.test(t)) return ["G","≡"];
+  if (/Image|Custom/.test(t)) return ["X","◆"];
+  return ["F","#"];
+}
+function ancestors(n){ const a=[]; for(let p=n&&n.parent;p;p=p.parent) a.push(p); return a; }
+
+/** Все видимые элементы под точкой, сверху вниз. */
+function hitAll(px, py){
+  const out=[];
+  for (const n of S.flat){
+    if (n.hidden || n.w<=0 || n.h<=0) continue;
+    if (px<n.x || py<n.y || px>=n.x+n.w || py>=n.y+n.h) continue;
+    if (n.clips.some(c=>px<c.x||py<c.y||px>=c.x+c.w||py>=c.y+c.h)) continue;
+    out.push(n);
+  }
+  out.sort((a,b)=> (b.ord-a.ord) || (b.depth-a.depth));
+  // игра оборачивает экраны в невидимые полноэкранные рамки, и они рисуются поверх -
+  // такие контейнеры в конец, иначе наведение, клик и Alt-измерение цепляются за них
+  const big = n => n.w*n.h >= 0.9*S.W*S.H;
+  return out.filter(n=>!big(n)).concat(out.filter(big));
+}
+
+// ============================================================ опрос игры
+async function poll(){
+  try{
+    const st = await api.state(S.v);
+    setConn(true);
+    S.screen=st.screen; $("screenChip").textContent = `${st.screen || "?"} · ${st.w}×${st.h}` + (st.edits ? ` · правок: ${st.edits}` : "");
+    if (st.w!==S.W || st.h!==S.H){ S.W=st.w; S.H=st.h; S.fitted=false; }
+    if (!st.same){
+      S.v=st.v; S.tree=st.tree; indexTree(S.tree);
+      if (S.sel && !S.byId.has(S.sel)) { /* элемент пропал - оставим панель, но пометим */ }
+      renderLayers(); renderOverlay();
+      if (S.sel) refreshProps(true);
+    }
+    if (st.sel && st.sel!==S.gameSel){ S.gameSel=st.sel; if (st.sel!==S.sel) select(st.sel, {fromGame:true}); }
+    if (!S.fitted) fit();
+  }catch(e){ setConn(false, e.message); }
+  setTimeout(poll, 400);
+}
+function setConn(ok, err){
+  S.connected=ok;
+  $("conn").className = "dot " + (ok ? "on" : "err");
+  $("connText").textContent = ok ? (MOCK ? "mock" : "игра") : "нет связи";
+  if (!ok) status("Нет связи с игрой: " + (err||"") + " — запущена ли игра с модом UI DevTools?", true);
+  $("hint").innerHTML = ok ? "" : `<b>Нет связи с игрой</b><br>Запустите Barotrauma с модом UI DevTools<br>и откройте http://127.0.0.1:7878`;
+}
+
+async function refreshShot(force){
+  if (S.source!=="shot") return;               // картинку даёт окно или поток
+  if (S.shotBusy) { S.dirtyShot = true; return; }
+  if (!force && !S.live) return;
+  S.shotBusy=true;
+  try{
+    const url = await api.shot(S.play ? 2 : 1);
+    await new Promise((res, rej)=>{ const img=new Image(); img.onload=res; img.onerror=rej; img.src=url; });
+    if (S.shotUrl && S.shotUrl.startsWith("blob:")) URL.revokeObjectURL(S.shotUrl);
+    S.shotUrl=url; shot.src=url; S.lastShotAt=Date.now(); countFrame();
+  }catch(e){ status("Снимок: "+e.message, true); }
+  S.shotBusy=false;
+  if (S.dirtyShot){ S.dirtyShot=false; setTimeout(()=>refreshShot(true), 50); }
+}
+function shotLoop(){
+  if (S.connected && !S.drag && S.source==="shot"){
+    if (S.play){ if (!S.shotBusy && Date.now()-S.lastShotAt>60) refreshShot(true); }
+    else if (S.live && Date.now()-S.lastShotAt>1200) refreshShot();
+  }
+  setTimeout(shotLoop, S.play ? 30 : 300);
+}
+function shotSoon(){ setTimeout(()=>refreshShot(true), 120); }
+
+// ============================================================ источник картинки: окно / поток / снимок
+const video=$("live"), streamCv=$("streamCv"), sctx=streamCv.getContext("2d");
+let ws=null, wsFails=0, wsImg=null, displayStream=null, frameTimes=[];
+function countFrame(){ const t=performance.now(); frameTimes.push(t); while (frameTimes.length && t-frameTimes[0]>1000) frameTimes.shift(); }
+setInterval(()=>{ const t=performance.now(); while (frameTimes.length && t-frameTimes[0]>1000) frameTimes.shift(); $("fpsChip").textContent = `${frameTimes.length} fps`; }, 500);
+
+function showSource(){
+  stage.classList.toggle("nocur", S.source==="window");
+  shot.style.display = S.source==="shot" ? "" : "none";
+  streamCv.style.display = S.source==="stream" ? "" : "none";
+  $("liveClip").style.display = S.source==="window" ? "" : "none";
+  for (const [id,src] of [["srcWindow","window"],["srcStream","stream"],["srcShot","shot"]]) $(id).classList.toggle("on", S.source===src);
+  $("bLive").style.display = $("bShot").style.display = S.source==="shot" ? "" : "none";
+}
+function setSource(src, why){
+  if (src!=="window") stopWindow();
+  if (src!=="stream") stopStream();
+  S.source=src; showSource(); frameTimes=[];
+  if (src==="stream"){ startStream(); if (S.source!=="stream") return; }   // поток мог сразу откатиться на снимки
+  if (src==="shot") refreshShot(true);
+  status(why || ({window:"Источник: захват окна игры", stream:"Источник: поток кадров из игры", shot:"Источник: снимки PNG"})[src]);
+}
+
+// --- вариант 1: браузер захватывает окно игры
+async function startWindow(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){ setSource("stream", "Захват окна недоступен в этом браузере — переключаюсь на поток"); return; }
+  try{
+    displayStream = await navigator.mediaDevices.getDisplayMedia({
+      video:{ frameRate:{ideal:60}, width:{ideal:S.W}, height:{ideal:S.H}, cursor:"never", displaySurface:"window" },
+      audio:false, selfBrowserSurface:"exclude", surfaceSwitching:"include", monitorTypeSurfaces:"include"
+    });
+  }catch(e){ status("Захват окна отменён — остаюсь на текущем источнике", true); return; }
+  stopStream(); S.source="window"; showSource();
+  video.srcObject=displayStream;
+  const track=displayStream.getVideoTracks()[0];
+  track.addEventListener("ended", ()=>{ if (S.source==="window") setSource("stream", "Захват окна прекращён — переключаюсь на поток"); });
+  video.onloadedmetadata = video.onresize = layoutVideo;
+  await video.play().catch(()=>{});
+  const tick=()=>{ if (S.source!=="window") return; countFrame(); (video.requestVideoFrameCallback ? video.requestVideoFrameCallback(tick) : requestAnimationFrame(tick)); };
+  if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(tick); else requestAnimationFrame(tick);
+  status("Источник: захват окна. Если картинка сдвинута — окно выбрано не то или у него рамка");
+}
+function stopWindow(){
+  if (displayStream){ displayStream.getTracks().forEach(t=>t.stop()); displayStream=null; }
+  video.srcObject=null;
+}
+/** Окно в оконном режиме приходит с рамкой и заголовком - обрезаем их, чтобы координаты совпали с игрой. */
+function layoutVideo(){
+  const vw=video.videoWidth, vh=video.videoHeight; if (!vw||!vh) return;
+  if (vw>=S.W && vh>=S.H){
+    const bx=Math.floor((vw-S.W)/2), top=vh-S.H-bx;
+    Object.assign(video.style, {width:vw+"px", height:vh+"px", left:-bx+"px", top:-Math.max(0,top)+"px"});
+    if (bx||top) status(`Захват ${vw}×${vh}: обрезаю рамку окна (${bx} px по бокам, ${top} px сверху)`);
+  } else {
+    Object.assign(video.style, {width:S.W+"px", height:S.H+"px", left:"0px", top:"0px"});
+    status(`Захват ${vw}×${vh} меньше игры ${S.W}×${S.H} — растягиваю; точность рамок ниже`, true);
+  }
+}
+
+// --- вариант 2: поток кадров из игры по WebSocket
+function wsUrl(){
+  const p=new URLSearchParams(location.search).get("ws");
+  const host = p || (MOCK ? null : location.host);
+  return host ? `ws://${host}/ws/frames?step=2&fps=30` : null;
+}
+function startStream(){
+  stopStream();
+  const url=wsUrl(); if (!url){ setSource("shot", "Поток недоступен без игры — снимки"); return; }
+  ws=new WebSocket(url); ws.binaryType="arraybuffer";
+  ws.onopen=()=>{ wsFails=0; };
+  ws.onmessage=e=>drawTiles(e.data);
+  ws.onclose=()=>{ ws=null; if (S.source!=="stream") return;
+    if (++wsFails>=3){ setSource("shot", "Поток из игры не работает — переключаюсь на снимки"); return; }
+    setTimeout(()=>{ if (S.source==="stream" && !ws) startStream(); }, 1000); };
+}
+function stopStream(){ if (ws){ const w=ws; ws=null; w.onclose=null; try{ w.close(); }catch(e){} } }
+/** "UIDF", w, h, tile, count (u16), frame (u32), затем плитки: tx, ty (u16) + RGBA. */
+function drawTiles(buf){
+  const dv=new DataView(buf);
+  if (dv.getUint32(0, true)!==0x46444955) return;   // "UIDF"
+  const w=dv.getUint16(4,true), h=dv.getUint16(6,true), tile=dv.getUint16(8,true), cnt=dv.getUint16(10,true);
+  if (!wsImg || wsImg.width!==w || wsImg.height!==h){ streamCv.width=w; streamCv.height=h; wsImg=sctx.createImageData(w,h); }
+  const dst=wsImg.data, src=new Uint8Array(buf);
+  let off=16, x0=1e9, y0=1e9, x1=0, y1=0;
+  for (let i=0;i<cnt;i++){
+    const tx=dv.getUint16(off,true), ty=dv.getUint16(off+2,true); off+=4;
+    const px=tx*tile, py=ty*tile, tw=Math.min(tile,w-px), th=Math.min(tile,h-py), row=tw*4;
+    for (let y=0;y<th;y++){ dst.set(src.subarray(off, off+row), ((py+y)*w+px)*4); off+=row; }
+    x0=Math.min(x0,px); y0=Math.min(y0,py); x1=Math.max(x1,px+tw); y1=Math.max(y1,py+th);
+  }
+  if (cnt) sctx.putImageData(wsImg, 0, 0, x0, y0, x1-x0, y1-y0);
+  countFrame();
+}
+$("srcWindow").onclick=()=>startWindow();
+$("srcStream").onclick=()=>setSource("stream");
+$("srcShot").onclick=()=>setSource("shot");
+
+// ============================================================ вид (масштаб/панорама)
+function applyView(){
+  world.style.transform = `translate(${S.panX}px,${S.panY}px) scale(${S.zoom})`;
+  shot.width=S.W; shot.height=S.H; shot.style.width=S.W+"px"; shot.style.height=S.H+"px";
+  for (const id of ["streamCv","liveClip"]){ const el=$(id); el.style.width=S.W+"px"; el.style.height=S.H+"px"; }
+  world.style.width=S.W+"px"; world.style.height=S.H+"px";
+  if (S.source==="window") layoutVideo();
+  ov.setAttribute("width", S.W); ov.setAttribute("height", S.H); ov.setAttribute("viewBox", `0 0 ${S.W} ${S.H}`);
+  shot.classList.toggle("px", S.zoom>=2);
+  const z = $("zoomSel"); const pct = Math.round(S.zoom*100)+"%";
+  let opt = [...z.options].find(o=>o.dataset.cur); if(!opt){ opt=document.createElement("option"); opt.dataset.cur=1; z.prepend(opt); }
+  opt.value="cur"; opt.textContent=pct; z.value="cur";
+  renderOverlay();
+}
+function fit(){
+  const r = stage.getBoundingClientRect(); if (r.width<10) return;
+  const m=24; S.zoom = Math.min((r.width-2*m)/S.W, (r.height-2*m)/S.H);
+  S.panX = (r.width - S.W*S.zoom)/2; S.panY = (r.height - S.H*S.zoom)/2; S.fitted=true; applyView();
+}
+function zoomAt(z, cx, cy){
+  z = Math.max(0.05, Math.min(16, z));
+  const wx=(cx-S.panX)/S.zoom, wy=(cy-S.panY)/S.zoom;
+  S.zoom=z; S.panX=cx-wx*z; S.panY=cy-wy*z; applyView();
+}
+function toWorld(e){ const r=stage.getBoundingClientRect(); return {x:(e.clientX-r.left-S.panX)/S.zoom, y:(e.clientY-r.top-S.panY)/S.zoom, sx:e.clientX-r.left, sy:e.clientY-r.top}; }
+
+// ============================================================ оверлей (SVG поверх снимка)
+const NS="http://www.w3.org/2000/svg";
+function el(tag, attrs, parent){ const e=document.createElementNS(NS, tag); for(const k in attrs) e.setAttribute(k, attrs[k]); if(parent) parent.appendChild(e); return e; }
+function renderOverlay(){
+  ov.innerHTML="";
+  if (S.play) return;                       // в режиме игры холст чистый
+  const k = 1/S.zoom;                       // 1 экранный пиксель в координатах игры
+  if (S.boxes){
+    const g = el("g", {}, ov);
+    for (const n of S.flat){ if(!n.hidden && n.w>0) el("rect",{x:n.x+.5*k,y:n.y+.5*k,width:Math.max(0,n.w-k),height:Math.max(0,n.h-k),fill:"none",stroke:"rgba(13,153,255,.28)","stroke-width":k}, g); }
+  }
+  // закреплённые рамки (кнопка ▢ в слоях)
+  for (const id of S.pins){
+    const n=S.byId.get(id); if (!n || n.hidden) continue;
+    el("rect",{x:n.x,y:n.y,width:n.w,height:n.h,fill:"rgba(34,211,238,.06)",stroke:"#22d3ee","stroke-width":1.5*k}, ov);
+    tag(n.x, n.y - 2*k, label(n), "#0e7490", k, "above");
+  }
+  const sel = S.byId.get(S.sel), hov = S.byId.get(S.hover);
+  const dr = S.drag && S.drag.kind!=="pan" && S.drag.moved ? S.drag.rect : null;
+  // родитель выбранного - пунктир
+  if (sel && sel.parent) el("rect",{x:sel.parent.x,y:sel.parent.y,width:sel.parent.w,height:sel.parent.h,fill:"none",stroke:"rgba(20,174,92,.8)","stroke-width":k,"stroke-dasharray":`${4*k} ${3*k}`}, ov);
+  if (hov && hov!==sel && !dr){
+    el("rect",{x:hov.x,y:hov.y,width:hov.w,height:hov.h,fill:"rgba(13,153,255,.08)",stroke:"var(--hover)","stroke-width":1.5*k}, ov);
+    if (!S.alt) tag(hov.x, hov.y - 4*k, label(hov) + `  ${hov.w}×${hov.h}`, "#0d99ff", k, "above");
+  }
+  const r = dr || (sel ? {x:sel.x,y:sel.y,w:sel.w,h:sel.h} : null);
+  if (r){
+    el("rect",{x:r.x,y:r.y,width:r.w,height:r.h,fill:"none",stroke:"var(--sel)","stroke-width":1.5*k}, ov);
+    const hs=7*k;
+    for (const [hx,hy] of handlePts(r)) el("rect",{x:hx-hs/2,y:hy-hs/2,width:hs,height:hs,fill:"#fff",stroke:"var(--sel)","stroke-width":k}, ov);
+    tag(r.x + r.w/2, r.y + r.h + 6*k, `${Math.round(r.w)} × ${Math.round(r.h)}`, "#ff9a2e", k, "below-center");
+    if (dr) tag(r.x, r.y - 4*k, `${Math.round(r.x)}, ${Math.round(r.y)}`, "#ff9a2e", k, "above");
+  }
+  if (S.drag && S.drag.guides) for (const gd of S.drag.guides){
+    el("line", gd.v ? {x1:gd.p,y1:0,x2:gd.p,y2:S.H} : {x1:0,y1:gd.p,x2:S.W,y2:gd.p}, ov).setAttribute("style", `stroke:var(--guide);stroke-width:${k}`);
+  }
+  if (S.boxm && sel && !dr) drawBoxModel(sel, k);
+  if (S.alt && sel) drawDistances(sel, hov, k);
+}
+function handlePts(r){ const {x,y,w,h}=r; return [[x,y],[x+w/2,y],[x+w,y],[x+w,y+h/2],[x+w,y+h],[x+w/2,y+h],[x,y+h],[x,y+h/2]]; }
+const HANDLES=["nw","n","ne","e","se","s","sw","w"];
+function tag(x, y, text, color, k, mode){
+  const fs=11*k, pad=4*k, w=(text.length*6.4+8)*k, h=fs+pad*1.4;
+  let tx=x, ty=y-h;
+  if (mode==="below-center"){ tx=x-w/2; ty=y; }
+  if (mode==="below"){ ty=y; }
+  if (ty<0) ty = y + 4*k;
+  tx = Math.max(0, Math.min(tx, S.W - w));
+  el("rect",{x:tx,y:ty,width:w,height:h,rx:3*k,fill:color}, ov);
+  const t=el("text",{x:tx+pad,y:ty+h-pad*0.95,fill:"#fff","font-size":fs,"font-family":"Segoe UI, sans-serif"}, ov); t.textContent=text;
+}
+const PIN = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 3"/></svg>`;
+
+/** Точка якоря/опоры на прямоугольнике (Anchor/Pivot игры). */
+function anchorPt(r, name){
+  const fx = /Left/.test(name) ? 0 : /Right/.test(name) ? 1 : 0.5;
+  const fy = /^Top/.test(name) ? 0 : /^Bottom/.test(name) ? 1 : 0.5;
+  return [r.x + r.w*fx, r.y + r.h*fy];
+}
+/**
+ * Как «Box model» в Chrome DevTools: padding зелёным, сдвиг от якоря родителя оранжевым,
+ * раскладка GUILayoutGroup (аналог flex) - пунктирные рамки детей и штриховка промежутков.
+ */
+function drawBoxModel(sel, k){
+  // штриховка для промежутков
+  const defs=el("defs",{},ov), pat=el("pattern",{id:"gapHatch",width:7*k,height:7*k,patternUnits:"userSpaceOnUse",patternTransform:"rotate(45)"},defs);
+  el("rect",{width:7*k,height:7*k,fill:"rgba(168,85,247,.16)"},pat);
+  el("line",{x1:0,y1:0,x2:0,y2:7*k},pat).setAttribute("style",`stroke:rgba(192,132,252,.85);stroke-width:${2*k}`);
+
+  // padding
+  if (sel.pad){
+    const [l,t,r,b]=sel.pad, g="rgba(147,196,125,.45)";
+    if (t>0) el("rect",{x:sel.x,y:sel.y,width:sel.w,height:t,fill:g},ov);
+    if (b>0) el("rect",{x:sel.x,y:sel.y+sel.h-b,width:sel.w,height:b,fill:g},ov);
+    if (l>0) el("rect",{x:sel.x,y:sel.y+t,width:l,height:Math.max(0,sel.h-t-b),fill:g},ov);
+    if (r>0) el("rect",{x:sel.x+sel.w-r,y:sel.y+t,width:r,height:Math.max(0,sel.h-t-b),fill:g},ov);
+    tag(sel.x+sel.w, sel.y+sel.h+22*k, `padding ${sel.pad.map(v=>Math.round(v)).join(" ")}`, "#4d7c3a", k, "below-center");
+  }
+
+  // раскладка: выбранная сама раскладка или её ребёнок
+  const L = sel.lay ? sel : (sel.parent && sel.parent.lay ? sel.parent : null);
+  if (L){
+    const h=L.lay.h, kids=(L.c||[]).filter(c=>!c.hidden && !c.ilg && c.w>0 && c.h>0).sort((a,b)=> h ? a.x-b.x : a.y-b.y);
+    el("rect",{x:L.x,y:L.y,width:L.w,height:L.h,fill:"none",stroke:"#c084fc","stroke-width":1.5*k,"stroke-dasharray":`${6*k} ${3*k}`},ov);
+    for (const c of kids) el("rect",{x:c.x,y:c.y,width:c.w,height:c.h,fill:"none",stroke:"rgba(192,132,252,.75)","stroke-width":k,"stroke-dasharray":`${3*k} ${2*k}`},ov);
+    for (let i=0;i+1<kids.length;i++){
+      const a=kids[i], b=kids[i+1];
+      if (h){ const x0=a.x+a.w, x1=b.x; if (x1-x0>=1){ el("rect",{x:x0,y:L.y,width:x1-x0,height:L.h,fill:"url(#gapHatch)"},ov); if ((x1-x0)/k>=18) tag((x0+x1)/2, L.y+L.h/2-6*k, String(Math.round(x1-x0)), "#7e22ce", k, "below-center"); } }
+      else { const y0=a.y+a.h, y1=b.y; if (y1-y0>=1){ el("rect",{x:L.x,y:y0,width:L.w,height:y1-y0,fill:"url(#gapHatch)"},ov); if ((y1-y0)/k>=14) tag(L.x+L.w/2, (y0+y1)/2-6*k, String(Math.round(y1-y0)), "#7e22ce", k, "below-center"); } }
+    }
+    const info = `flex ${h?"→ строка":"↓ столбец"} · gap ${L.lay.gap} · ${L.lay.ca}${L.lay.st?" · stretch":""}`;
+    tag(L.x, L.y + L.h + 4*k + (L===sel ? 20*k : 0), info, "#7e22ce", k, "below");
+  }
+
+  // сдвиг от якоря родителя (вместо margin); в раскладке положение задаёт сама раскладка
+  const P = S.props && S.props.id===sel.i ? S.props : null;
+  if (P && sel.parent && !sel.lg){
+    const get=n=>(P.props.find(p=>p.n===n)||{}).val;
+    const [px,py,pw,ph]=P.parentRect, parent={x:px,y:py,w:pw,h:ph};
+    const A=anchorPt(parent, get("Anchor")||"TopLeft"), B=anchorPt(sel, get("Pivot")||"TopLeft");
+    const dx=Math.round(B[0]-A[0]), dy=Math.round(B[1]-A[1]);
+    el("line",{x1:A[0],y1:A[1],x2:B[0],y2:B[1]},ov).setAttribute("style",`stroke:#f6a04d;stroke-width:${1.5*k};stroke-dasharray:${5*k} ${3*k}`);
+    el("circle",{cx:A[0],cy:A[1],r:4*k,fill:"#f6a04d",stroke:"#000","stroke-width":k},ov);
+    el("rect",{x:B[0]-3.5*k,y:B[1]-3.5*k,width:7*k,height:7*k,fill:"#fff",stroke:"#f6a04d","stroke-width":1.5*k},ov);
+    if (dx||dy) tag((A[0]+B[0])/2, (A[1]+B[1])/2 - 6*k, `сдвиг ${dx}, ${dy}`, "#b45309", k, "below-center");
+  }
+}
+
+/** Красные линии расстояний (как Alt в Figma). */
+function drawDistances(a, b, k){
+  if (!b || b===a) b = a.parent; if (!b) return;
+  const A={l:a.x,t:a.y,r:a.x+a.w,b:a.y+a.h}, B={l:b.x,t:b.y,r:b.x+b.w,b:b.y+b.h};
+  const inside = A.l>=B.l && A.r<=B.r && A.t>=B.t && A.b<=B.b;
+  const lines=[];
+  const cy=(Math.max(A.t,B.t)+Math.min(A.b,B.b))/2, cx=(Math.max(A.l,B.l)+Math.min(A.r,B.r))/2;
+  const ay=A.t+(A.b-A.t)/2, ax=A.l+(A.r-A.l)/2;
+  if (inside){
+    lines.push([B.l,ay,A.l,ay],[A.r,ay,B.r,ay],[ax,B.t,ax,A.t],[ax,A.b,ax,B.b]);
+  } else {
+    const y = (A.b>B.t && A.t<B.b) ? cy : ay, x=(A.r>B.l && A.l<B.r) ? cx : ax;
+    if (B.l>=A.r) lines.push([A.r,y,B.l,y]); else if (A.l>=B.r) lines.push([B.r,y,A.l,y]);
+    if (B.t>=A.b) lines.push([x,A.b,x,B.t]); else if (A.t>=B.b) lines.push([x,B.b,x,A.t]);
+  }
+  el("rect",{x:b.x,y:b.y,width:b.w,height:b.h,fill:"none",stroke:"var(--red)","stroke-width":k,"stroke-dasharray":`${3*k} ${2*k}`}, ov);
+  for (const [x1,y1,x2,y2] of lines){
+    const d=Math.round(Math.abs(x2-x1)+Math.abs(y2-y1)); if (d<=0) continue;
+    el("line",{x1,y1,x2,y2}, ov).setAttribute("style",`stroke:var(--red);stroke-width:${k}`);
+    tag((x1+x2)/2, (y1+y2)/2 - 2*k, String(d), "#f24822", k, "below-center");
+  }
+}
+
+// ============================================================ слои
+function renderLayers(){
+  const f = S.filter.trim().toLowerCase();
+  const sel = S.byId.get(S.sel);
+  const forceOpen = new Set(sel ? ancestors(sel).map(n=>n.i) : []);
+  let match = null;
+  if (f){
+    match = new Set();
+    for (const n of S.flat){
+      const hay = (n.t+" "+(n.u||"")+" "+(n.s||"")+" "+(n.ut||"")).toLowerCase();
+      if (hay.includes(f)){ match.add(n.i); ancestors(n).forEach(a=>match.add(a.i)); }
+    }
+  }
+  const frag=document.createDocumentFragment(); let count=0;
+  const isOpen = n => forceOpen.has(n.i) || S.expanded.has(n.i) || (match && match.has(n.i)) || (n.depth<1 && !S.collapsed.has(n.i));
+  const walk=(n)=>{
+    if (match && !match.has(n.i)) return;
+    count++;
+    const row=document.createElement("div");
+    row.className="row"+(n.i===S.sel?" sel":"")+(n.hidden?" hid":"");
+    row.style.paddingLeft=(4+n.depth*12)+"px"; row.dataset.id=n.i;
+    const kids=n.c||[]; const open=isOpen(n);
+    const [cls, glyph]=iconOf(n.t);
+    row.innerHTML = `<span class="car">${kids.length ? (open?"▼":"▶") : (n.n?"·":"")}</span><span class="ic ${cls}">${glyph}</span>`+
+      `<span class="nm">${esc(n.t)}</span>`+(n.u?`<span class="ud">#${esc(n.u)}</span>`:(n.ut?`<span class="ud">&lt;${esc(n.ut)}&gt;</span>`:""))+
+      (n.s?`<span class="txt">“${esc(n.s)}”</span>`:"")+(n.add?`<span class="addb" title="добавлен в редакторе">＋</span>`:"")+(n.e?`<span class="ed" title="есть правки"></span>`:"")+
+      `<span class="pin${S.pins.has(n.i)?" on":""}" data-pin="${n.i}" title="Закрепить рамку на холсте">${PIN}</span>`+
+      `<span class="eye" data-eye="${n.i}" title="${n.hid?"Показать":"Скрыть"} (Visible)">${n.hid?EYE_OFF:EYE}</span>`;
+    frag.appendChild(row);
+    if (open) kids.forEach(walk);
+  };
+  S.tree.forEach(walk);
+  layersEl.innerHTML=""; layersEl.appendChild(frag);
+  $("layerCount").textContent = S.flat.length ? `${S.flat.length}` : "";
+  const sr = layersEl.querySelector(".row.sel"); if (sr && S.scrollToSel){ sr.scrollIntoView({block:"center"}); S.scrollToSel=false; }
+}
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+layersEl.addEventListener("click", e=>{
+  const row=e.target.closest(".row"); if(!row) return; const id=+row.dataset.id; const n=S.byId.get(id);
+  if (e.target.classList.contains("car") && n && (n.c||[]).length){
+    const open = S.expanded.has(id) || (n.depth<1 && !S.collapsed.has(id));
+    if (open){ S.expanded.delete(id); S.collapsed.add(id); } else { S.expanded.add(id); S.collapsed.delete(id); }
+    renderLayers(); return;
+  }
+  const pin = e.target.closest("[data-pin]");
+  if (pin && n){ e.stopPropagation(); if (S.pins.has(n.i)) S.pins.delete(n.i); else S.pins.add(n.i); renderLayers(); renderOverlay(); return; }
+  const eye = e.target.closest("[data-eye]");
+  if (eye && n){ e.stopPropagation(); toggleVisible(n); return; }
+  select(id);
+});
+const EYE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const EYE_OFF = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18M10.6 5.1A10.9 10.9 0 0 1 12 5c7 0 11 7 11 7a18 18 0 0 1-3.2 4M6.6 6.6C3.4 8.6 1 12 1 12s4 7 11 7a10.6 10.6 0 0 0 5.4-1.6"/></svg>`;
+async function toggleVisible(n){
+  if (S.sel!==n.i) await select(n.i);
+  await commit("Visible", n.hid ? "true" : "false");
+}
+layersEl.addEventListener("mousemove", e=>{ const row=e.target.closest(".row"); setHover(row ? +row.dataset.id : 0); });
+layersEl.addEventListener("mouseleave", ()=>setHover(0));
+$("search").addEventListener("input", e=>{ S.filter=e.target.value; renderLayers(); });
+
+let hoverSent=0, hoverTimer=null;
+function setHover(id){
+  if (S.hover===id) return; S.hover=id; renderOverlay();
+  clearTimeout(hoverTimer); hoverTimer=setTimeout(()=>{ if (hoverSent!==S.hover){ hoverSent=S.hover; api.hover(S.hover).catch(()=>{}); } }, 60);
+}
+
+// ============================================================ выбор и свойства
+async function select(id, opt={}){
+  S.sel=id; S.scrollToSel=true;
+  renderLayers(); renderOverlay();
+  $("bRevert").disabled = !id; $("bAdd").disabled = !id; $("bDel").disabled = true;
+  if (!id){ S.props=null; renderProps(); return; }
+  if (!opt.fromGame) { S.gameSel=id; api.select(id).catch(()=>{}); }
+  await refreshProps();
+}
+async function refreshProps(quiet){
+  const id=S.sel; if(!id) return;
+  if (quiet && document.activeElement && propsEl.contains(document.activeElement)) return; // не мешаем вводу
+  try{ const p = await api.props(id); if (S.sel===id){ S.props=p; renderProps(); } }
+  catch(e){ if(!quiet) status(e.message, true); }
+}
+function propVal(name){ const p=S.props && S.props.props.find(x=>x.n===name); return p ? p.val : null; }
+
+function renderProps(){
+  const P=S.props;
+  if (!P){ propsEl.innerHTML = `<div class="sec"><div class="title" style="color:var(--dim)">Ничего не выбрано</div><div class="warn" style="color:var(--dim)">Кликните элемент на холсте или в слоях.<br>В игре: F12 → клик тоже выбирает здесь.</div></div>` + editsSection(); loadEdits(); return; }
+  const [x,y,w,h]=P.rect;
+  let html = `<div class="sec"><div class="title">${esc(P.label)}</div><div class="path" title="Скопировать путь">${esc(P.path)}</div>`+
+    (P.inLayout?`<div class="warn">Внутри GUILayoutGroup: положение задаёт раскладка, двигать можно только размер.</div>`:"")+`</div>`;
+  html += `<div class="sec"><h4>Положение и размер <span class="muted">px экрана</span></h4><div class="grid2">`+
+    numBox("X", x, "rect:x", 1, true)+numBox("Y", y, "rect:y", 1, true)+numBox("W", w, "rect:w", 1, true)+numBox("H", h, "rect:h", 1, true)+`</div></div>`;
+  const anc = P.props.find(p=>p.n==="Anchor"), piv=P.props.find(p=>p.n==="Pivot");
+  if (anc && piv) html += `<div class="sec"><h4>Якорь и опорная точка</h4><div class="apw">`+apGrid("Anchor", anc)+apGrid("Pivot", piv)+`</div></div>`;
+  let group="";
+  for (const p of P.props){
+    if (p.n==="Anchor"||p.n==="Pivot") continue;
+    if (p.g!==group){ if(group) html+=`</div>`; group=p.g; html+=`<div class="sec"><h4>${esc(group)}</h4>`; }
+    html += propRow(p);
+  }
+  if (group) html+=`</div>`;
+  if (P.edited) html += `<div class="sec"><h4>Код для патча <button class="mini" id="bCopyCode">Копировать</button></h4><pre class="code" id="codeBox">…</pre></div>`;
+  html += editsSection();
+  propsEl.innerHTML=html;
+  bindProps(); loadEdits();
+  $("bDel").disabled = !P.added;
+  if (P.edited) loadCode(P.id);
+}
+async function loadCode(id){
+  try{
+    const r = await api.code(id); const box=$("codeBox"); if(!box || S.sel!==id) return;
+    box.innerHTML = codeHtml(r.code); box.dataset.raw = r.code;
+    $("bCopyCode").onclick = ()=>copyText(r.code, "Код скопирован");
+  }catch(e){}
+}
+function codeHtml(code){ return esc(code).split("\n").map(l=>l.startsWith("//")?`<span class="cm">${l}</span>`:l).join("\n"); }
+function copyText(t, msg){
+  const ok=()=>status(msg);
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, ()=>fallbackCopy(t, ok));
+  else fallbackCopy(t, ok);
+}
+function fallbackCopy(t, ok){ const ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); ok(); }catch(e){ status("Не удалось скопировать", true); } ta.remove(); }
+
+/** Что делает свойство - подсказка при наведении на название. */
+const PROP_HELP = {
+  RelativeSize:"Размер в долях родителя (1 = вся ширина/высота родителя). Ограничивается MinSize/MaxSize.",
+  RelativeOffset:"Сдвиг в долях родителя, направление - от якоря (Anchor) внутрь.",
+  AbsoluteOffset:"Сдвиг в пикселях от якоря, направление - от якоря внутрь (для Right/Bottom знак обратный).",
+  ScreenSpaceOffset:"Сдвиг в пикселях экрана, всегда вправо/вниз, поверх остальных сдвигов.",
+  NonScaledSize:"Итоговый размер в пикселях до масштаба. Меняя его, меняете RelativeSize.",
+  MinSize:"Минимальный размер в пикселях. Если MinSize = MaxSize по оси - размер по ней фиксирован.",
+  MaxSize:"Максимальный размер в пикселях (max - без ограничения).",
+  Visible:"Показывать ли элемент вместе с детьми.",
+  IgnoreLayoutGroups:"Не участвовать в раскладке GUILayoutGroup родителя - тогда положение задаётся вручную.",
+  Color:"Цвет/прозрачность фона элемента (RGBA).",
+  TextScale:"Масштаб шрифта текста (1 = как в стиле).",
+  Font:"Шрифт из стилей игры.",
+  TextAlignment:"Выравнивание текста внутри блока.",
+  TextColor:"Цвет текста (RGBA).",
+  Padding:"Внутренние отступы текста: слева, сверху, справа, снизу.",
+  AbsoluteSpacing:"Промежуток между детьми раскладки в пикселях.",
+  RelativeSpacing:"Промежуток между детьми в долях размера раскладки.",
+  Stretch:"Растягивать детей, чтобы заполнить всю раскладку.",
+  IsHorizontal:"Раскладывать детей в строку (иначе - в столбец).",
+  Spacing:"Промежуток между строками списка в пикселях."
+};
+/** Для относительных величин - сколько это в пикселях. */
+function pxHint(p){
+  if (!S.props) return "";
+  const [, , pw, ph] = S.props.parentRect || [0,0,0,0];
+  if ((p.n==="RelativeSize"||p.n==="RelativeOffset") && pw>0){
+    const [a,b]=p.val.split(",").map(Number);
+    return `<div class="hint">= ${Math.round(a*pw)} × ${Math.round(b*ph)} px · родитель ${pw}×${ph}</div>`;
+  }
+  if (p.n==="RelativeSpacing"){ const [, , w, h]=S.props.rect; const v=+p.val; return `<div class="hint">≈ ${Math.round(v*Math.max(w,h))} px</div>`; }
+  return "";
+}
+function numBox(lbl, val, key, step, isInt){
+  return `<div class="num" data-key="${key}" data-step="${step}" data-int="${isInt?1:0}"><span class="sc">${lbl}</span><input value="${esc(val)}" spellcheck="false"></div>`;
+}
+function propRow(p){
+  const edited = p.from!==undefined;
+  let ctl="";
+  if (p.k==="num"){
+    const parts=p.val.split(",");
+    if (/Color$/.test(p.n) && parts.length===4){
+      const hex="#"+parts.slice(0,3).map(v=>(+v).toString(16).padStart(2,"0")).join("");
+      ctl = `<div class="col"><input type="color" data-color="${p.n}" value="${hex}">`+
+        `<div class="grid4" style="flex:1">${parts.map((v,i)=>numBox("RGBA"[i], v, p.n+":"+i, p.step, true)).join("")}</div></div>`;
+    } else {
+      const letters = parts.length===2 ? "XY" : parts.length===4 ? "LTRB" : " ";
+      ctl = `<div class="multi" style="grid-template-columns:repeat(${parts.length},1fr)">${parts.map((v,i)=>numBox(parts.length>1?letters[i]:"↕", v==="2147483647"?"max":v, p.n+":"+i, p.step, p.int)).join("")}</div>`;
+    }
+  } else if (p.k==="text"){
+    ctl = `<input class="txtin" data-text="${p.n}" value="${esc(p.val)}" spellcheck="false" placeholder="(пусто)">`;
+  } else if (p.k==="bool"){
+    ctl = `<div class="tog ${p.val==="true"?"on":""}" data-bool="${p.n}"></div>`;
+  } else {
+    ctl = `<select class="sel" data-enum="${p.n}">${p.opts.map(o=>`<option ${o===p.val?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
+  }
+  const tip = (PROP_HELP[p.n]||p.n) + (edited ? `\nБыло: ${p.from}` : "");
+  return `<div class="pr ${edited?"edited":""}"><span class="lb" title="${esc(tip)}">${esc(p.n)}</span>${ctl}<span class="rs" data-reset="${p.n}" title="Вернуть: ${esc(p.from||"")}">↺</span></div>` + pxHint(p);
+}
+function apGrid(name, p){
+  const names=["TopLeft","TopCenter","TopRight","CenterLeft","Center","CenterRight","BottomLeft","BottomCenter","BottomRight"];
+  return `<div><div class="cap">${name==="Anchor"?"Anchor (к родителю)":"Pivot (своя точка)"}</div><div class="ap">${names.map(nm=>`<i class="${nm===p.val?"on":""}" data-ap="${name}" data-v="${nm}" title="${nm}"></i>`).join("")}</div></div>`;
+}
+function editsSection(){ return `<div class="sec"><h4>Правки <span class="muted" id="editsCount"></span><button class="mini" id="bCopyAll" title="Код всех правок для патча">Копировать всё</button></h4><div class="editlist" id="editList"><span style="color:var(--dim)">…</span></div></div>`; }
+async function loadEdits(){
+  try{
+    const list = await api.edits(); const box=$("editList"); if(!box) return;
+    $("editsCount").textContent = list.length ? `${list.length} эл.` : "";
+    $("bCopyAll").onclick = ()=>copyText(list.map(e=>e.Code||"").join("\n"), `Код ${list.length} правок скопирован`);
+    $("bCopyAll").style.display = list.length ? "" : "none";
+    box.innerHTML = list.length ? list.map(e=>{
+      const name = esc(e.Type)+(e.UserData?" #"+esc(e.UserData):"")+(e.Text?` <span style="color:#b9a7ff">“${esc(e.Text.slice(0,24))}”</span>`:"");
+      const ch = Object.entries(e.Props).map(([k,v])=>`<div class="ch">${esc(k)}: ${esc(v.From)} → <b>${esc(v.To)}</b></div>`).join("");
+      const cls = "e" + (e.Id && e.Id===S.sel ? " cur" : "") + (e.Id ? "" : " gone");
+      return `<div class="${cls}" data-eid="${e.Id||0}" title="${esc(e.Screen+": "+e.Path)}${e.Id?"":"\nэлемента нет на текущем экране"}"><div class="hd">${name}${e.Id?`<span class="x" data-erev="${e.Id}" title="Откатить этот элемент">↺</span>`:""}</div>${ch}</div>`;
+    }).join("")
+      : `<span style="color:var(--dim)">Пока нет. Меняйте значения справа или тащите рамку на холсте.</span>`;
+    box.querySelectorAll("[data-eid]").forEach(d=>d.onclick=ev=>{
+      const rev = ev.target.closest("[data-erev]");
+      if (rev){ ev.stopPropagation(); revertId(+rev.dataset.erev); return; }
+      const id=+d.dataset.eid; if (id) select(id);
+    });
+    box.querySelectorAll("[data-eid]").forEach(d=>{ d.onmouseenter=()=>setHover(+d.dataset.eid||0); d.onmouseleave=()=>setHover(0); });
+  }catch(e){}
+}
+async function revertId(id){
+  if (S.sel!==id) await select(id);
+  const before=snapshot();
+  try{ const p=await api.revert(id); afterMutation(id, before, p, null); status("Исходные значения возвращены"); }catch(e){ status(e.message,true); }
+}
+
+function bindProps(){
+  propsEl.querySelectorAll(".path").forEach(p=>p.onclick=()=>{ navigator.clipboard?.writeText(p.textContent); status("Путь скопирован"); });
+  propsEl.querySelectorAll(".num").forEach(bindNum);
+  propsEl.querySelectorAll("[data-bool]").forEach(t=>t.onclick=()=>commit(t.dataset.bool, t.classList.contains("on")?"false":"true"));
+  propsEl.querySelectorAll("[data-enum]").forEach(s=>s.onchange=()=>commit(s.dataset.enum, s.value));
+  propsEl.querySelectorAll("[data-text]").forEach(inp=>{
+    let t=null;
+    inp.addEventListener("input", ()=>{ clearTimeout(t); t=setTimeout(()=>commit(inp.dataset.text, inp.value, true), 250); });   // текст меняется по мере ввода
+    inp.addEventListener("keydown", e=>{ if (e.key==="Enter"){ clearTimeout(t); commit(inp.dataset.text, inp.value, true); inp.blur(); } if (e.key==="Escape") inp.blur(); e.stopPropagation(); });
+  });
+  propsEl.querySelectorAll("[data-ap]").forEach(i=>i.onclick=()=>commit(i.dataset.ap, i.dataset.v));
+  propsEl.querySelectorAll("[data-reset]").forEach(r=>r.onclick=()=>{ const p=S.props.props.find(x=>x.n===r.dataset.reset); if(p&&p.from!==undefined) commit(p.n, p.from); });
+  propsEl.querySelectorAll("[data-color]").forEach(c=>c.oninput=()=>{
+    const name=c.dataset.color, cur=propVal(name).split(","), h=c.value;
+    const rgb=[1,3,5].map(i=>parseInt(h.substr(i,2),16)); commit(name, rgb.concat([cur[3]]).join(","), true);
+  });
+}
+/** Числовое поле: ввод, стрелки, колесо и протягивание за подпись. */
+function bindNum(box){
+  const inp=box.querySelector("input"), sc=box.querySelector(".sc");
+  const key=box.dataset.key, base=+box.dataset.step||1, isInt=box.dataset.int==="1";
+  const stepOf = e => { let s=base*(e.shiftKey?10:(e.ctrlKey||e.altKey)?0.1:1); return isInt?Math.max(1,Math.round(s)):s; };
+  const fmt = v => isInt ? String(Math.round(v)) : String(+v.toFixed(4));
+  const bump = (d, e) => { const cur=parseFloat(inp.value); if(isNaN(cur)) return; inp.value=fmt(cur+d*stepOf(e)); send(true); };
+  const send = (soft) => applyNum(key, inp.value, soft);
+  inp.addEventListener("keydown", e=>{
+    if (e.key==="ArrowUp"){ e.preventDefault(); bump(1,e); }
+    else if (e.key==="ArrowDown"){ e.preventDefault(); bump(-1,e); }
+    else if (e.key==="Enter"){ send(false); inp.select(); }
+    else if (e.key==="Escape"){ inp.blur(); }
+    e.stopPropagation();
+  });
+  inp.addEventListener("change", ()=>send(false));
+  inp.addEventListener("focus", ()=>setTimeout(()=>inp.select(),0));
+  box.addEventListener("wheel", e=>{ if(document.activeElement!==inp && !e.altKey) return; e.preventDefault(); bump(e.deltaY<0?1:-1, e); }, {passive:false});
+  sc.addEventListener("mousedown", e=>{
+    e.preventDefault(); const x0=e.clientX, v0=parseFloat(inp.value)||0; let last=null;
+    document.body.style.cursor="ew-resize";
+    const mv=ev=>{ const dx=ev.clientX-x0; const v=v0+Math.round(dx/2)*stepOf(ev); const s=fmt(v); if(s!==last){ last=s; inp.value=s; applyNum(key, s, true); } };
+    const up=()=>{ document.removeEventListener("mousemove",mv); document.removeEventListener("mouseup",up); document.body.style.cursor=""; flushNum(); };
+    document.addEventListener("mousemove",mv); document.addEventListener("mouseup",up);
+  });
+}
+let numTimer=null, numPending=null;
+/** Числа отправляем не чаще ~12 раз в секунду, последнее значение - обязательно. */
+function applyNum(key, text, soft){
+  numPending={key,text};
+  if (!soft){ flushNum(); return; }
+  if (!numTimer) numTimer=setTimeout(flushNum, 80);
+}
+async function flushNum(){
+  clearTimeout(numTimer); numTimer=null; if(!numPending||!S.props) return;
+  const {key,text}=numPending; numPending=null;
+  const [name, idx] = key.split(":");
+  if (name==="rect"){
+    const [x,y,w,h]=S.props.rect; const r={x,y,w,h}; const v=parseFloat(text); if(isNaN(v)) return; r[idx]=Math.round(v);
+    return doRect(S.sel, r);
+  }
+  const cur = propVal(name); if (cur===null) return;
+  const parts = cur.split(","); let t=text.trim().replace(",", ".");
+  if (t==="max") t="2147483647"; if (isNaN(parseFloat(t))) return;
+  parts[+idx]=t; commit(name, parts.join(","), true);
+}
+
+// ============================================================ правки, undo/redo
+function snapshot(){ const m={}; if(S.props) for(const p of S.props.props) m[p.n]=p.val; return m; }
+function diff(before, after){ const ch=[]; for (const p of after.props){ if (before[p.n]!==undefined && before[p.n]!==p.val) ch.push({prop:p.n, before:before[p.n], after:p.val}); } return ch; }
+let commitChain = Promise.resolve();
+function commit(prop, value, merge){ commitChain = commitChain.then(()=>doCommit(prop, value, merge)); return commitChain; }
+async function doCommit(prop, value, merge){
+  const id=S.sel; if(!id) return;
+  const before=snapshot();
+  try{ const p = await api.set(id, prop, value); afterMutation(id, before, p, merge ? "set:"+prop : null); }
+  catch(e){ status(e.message, true); }
+}
+function doRect(id, r, mergeKey){ commitChain = commitChain.then(async()=>{
+  const before = (S.props && S.props.id===id) ? snapshot() : null;
+  try{ const p = await api.rect(id, r); afterMutation(id, before, p, mergeKey); }
+  catch(e){ status(e.message, true); }
+}); return commitChain; }
+function afterMutation(id, before, p, mergeKey){
+  if (before){
+    const ch = diff(before, p);
+    if (ch.length){
+      const top = S.undo[S.undo.length-1];
+      if (mergeKey && top && top.key===mergeKey && top.id===id && Date.now()-top.t<1500){
+        for (const c of ch){ const ex=top.changes.find(x=>x.prop===c.prop); if (ex) ex.after=c.after; else top.changes.push(c); }
+        top.t=Date.now();
+      } else S.undo.push({id, changes:ch, key:mergeKey, t:Date.now()});
+      S.redo=[]; updUndo();
+      status(`${p.label}: ${ch.map(c=>`${c.prop} ${c.before} → ${c.after}`).join("; ")}`);
+    }
+  }
+  if (S.sel===id){ S.props=p; const n=S.byId.get(id); if(n){ [n.x,n.y,n.w,n.h]=p.rect; n.e=true; } renderPropsKeepFocus(); renderOverlay(); }
+  S.v=-1; shotSoon();
+}
+function renderPropsKeepFocus(){
+  const a=document.activeElement; const key = a && a.closest && a.closest(".num") ? a.closest(".num").dataset.key : null;
+  const pos = a && a.selectionStart; renderProps();
+  if (key){ const inp=propsEl.querySelector(`.num[data-key="${CSS.escape(key)}"] input`); if(inp){ inp.focus(); try{ inp.setSelectionRange(pos,pos);}catch(e){} } }
+}
+async function undoRedo(isRedo){
+  const from = isRedo ? S.redo : S.undo, to = isRedo ? S.undo : S.redo;
+  const op = from.pop(); if(!op) return; updUndo();
+  if (op.kind==="add"){                         // добавление: отмена удаляет, повтор создаёт заново
+    try{
+      if (!isRedo){ op.type = op.type || (S.byId.get(op.id)||{}).t; await api.remove(op.id); if (S.sel===op.id) await select(op.parent); }
+      else { const p=await api.add(op.parent, op.type); op.id=p.id; await select(p.id); }
+      to.push(op); updUndo(); S.v=-1; status(isRedo ? "Повтор: элемент добавлен" : "Отмена: элемент удалён");
+    }catch(e){ status(e.message, true); }
+    return;
+  }
+  try{
+    let p=null;
+    for (const c of (isRedo ? op.changes : [...op.changes].reverse())) p = await api.set(op.id, c.prop, isRedo ? c.after : c.before);
+    to.push(op); updUndo();
+    if (S.sel!==op.id) await select(op.id); else if (p){ S.props=p; renderProps(); }
+    status((isRedo?"Повтор: ":"Отмена: ") + op.changes.map(c=>c.prop).join(", "));
+    S.v=-1; shotSoon();
+  }catch(e){ status(e.message, true); }
+}
+function updUndo(){ $("bUndo").disabled=!S.undo.length; $("bRedo").disabled=!S.redo.length; }
+
+// ============================================================ мышь на холсте
+stage.addEventListener("wheel", e=>{
+  e.preventDefault();
+  if (S.play && !e.ctrlKey && !e.metaKey){ playQueue({t:"wheel", d:Math.round(-e.deltaY*1.2)}); return; }
+  const r=stage.getBoundingClientRect();
+  if (e.ctrlKey || e.metaKey){ zoomAt(S.zoom*Math.exp(-e.deltaY*0.0018), e.clientX-r.left, e.clientY-r.top); }
+  else { S.panX -= (e.shiftKey ? e.deltaY : e.deltaX); S.panY -= (e.shiftKey ? 0 : e.deltaY); applyView(); }
+}, {passive:false});
+
+function handleAt(p){
+  const n=S.byId.get(S.sel); if(!n) return null; const tol=6/S.zoom;
+  const pts=handlePts({x:n.x,y:n.y,w:n.w,h:n.h});
+  for (let i=0;i<8;i++) if (Math.abs(p.x-pts[i][0])<=tol && Math.abs(p.y-pts[i][1])<=tol) return HANDLES[i];
+  return null;
+}
+const CURSORS={nw:"nwse-resize",se:"nwse-resize",ne:"nesw-resize",sw:"nesw-resize",n:"ns-resize",s:"ns-resize",e:"ew-resize",w:"ew-resize"};
+
+// ============================================================ режим игры: ввод уходит в игру
+let pq=[], pqSending=false; const playKeys=new Set(), playBtns=new Set();
+function playQueue(ev){
+  if (ev.t==="move" && pq.length && pq[pq.length-1].t==="move") pq[pq.length-1]=ev; else pq.push(ev);
+  flushPlay();
+}
+async function flushPlay(){
+  if (pqSending) return; pqSending=true;
+  while (pq.length){ const batch=pq; pq=[]; try{ await api.input(batch); }catch(e){ status("Ввод в игру: "+e.message, true); } }
+  pqSending=false;
+}
+function gamePt(e){ const p=toWorld(e); return {x:Math.max(0,Math.min(S.W-1,Math.round(p.x))), y:Math.max(0,Math.min(S.H-1,Math.round(p.y)))}; }
+function playMouse(kind, e){
+  const p=gamePt(e);
+  if (kind==="down") playBtns.add(e.button); else playBtns.delete(e.button);
+  playQueue({t:kind, b:e.button, x:p.x, y:p.y, dbl: kind==="down" && e.detail===2});
+}
+function releaseAll(){
+  for (const b of playBtns) pq.push({t:"up", b, x:0, y:0}); playBtns.clear();
+  for (const c of playKeys) pq.push({t:"ku", code:c}); playKeys.clear();
+  flushPlay();
+}
+function togglePlay(on){
+  S.play = on===undefined ? !S.play : on;
+  if (!S.play) releaseAll();
+  stage.classList.toggle("play", S.play); $("bPlay").classList.toggle("on", S.play);
+  setHover(0); hideCtx(); S.lastShotAt=0; renderOverlay();
+  status(S.play ? "Режим игры: управляйте игрой прямо на холсте. F8 — обратно к редактированию" : "Режим редактирования");
+}
+setInterval(()=>{ if (S.play && !pqSending) api.input([]).catch(()=>{}); }, 500);   // пульс: игра держит режим 1.5 с
+$("bPlay").onclick=()=>togglePlay();
+
+stage.addEventListener("mousedown", e=>{
+  hideCtx();
+  if (S.play && e.button!==1){ e.preventDefault(); stage.focus(); playMouse("down", e); return; }
+  const p=toWorld(e);
+  if (e.button===1 || (e.button===0 && S.space)){ e.preventDefault(); S.drag={kind:"pan", sx:e.clientX, sy:e.clientY, px:S.panX, py:S.panY}; stage.classList.add("panning"); return; }
+  if (e.button!==0) return;
+  e.preventDefault();   // иначе браузер начинает тащить картинку снимка и съедает mouseup
+  const h=handleAt(p), n=S.byId.get(S.sel);
+  if (h && n){ S.drag={kind:"resize", h, id:n.i, p0:p, r0:{x:n.x,y:n.y,w:n.w,h:n.h}, rect:{x:n.x,y:n.y,w:n.w,h:n.h}, moved:false}; return; }
+  const hits=hitAll(p.x,p.y);
+  const top = hits[0];
+  if (!top){ select(0); return; }
+  // как в Figma: нажали внутри выбранного - перетаскивание двигает выбранный,
+  // а клик без движения выбирает верхний элемент под курсором (обычно ребёнка)
+  const target = (n && hits.includes(n)) ? n : top;
+  if (target.i!==S.sel) select(target.i);
+  S.drag={kind:"move", id:target.i, clickId: top.i, p0:p, r0:{x:target.x,y:target.y,w:target.w,h:target.h}, rect:{x:target.x,y:target.y,w:target.w,h:target.h}, moved:false, layout: !!target.lg};
+});
+window.addEventListener("mousemove", e=>{
+  if (S.play && !(S.drag && S.drag.kind==="pan")){
+    const over = e.target instanceof Node && stage.contains(e.target);
+    if (over || playBtns.size){ playQueue({t:"move", ...gamePt(e)}); const p=gamePt(e); $("stCursor").textContent=`${p.x}, ${p.y}`; }
+    return;
+  }
+  if (S.drag && e.buttons===0){ endDrag(); return; }   // кнопку отпустили там, где мы этого не видели
+  const d=S.drag;
+  if (d && d.kind==="pan"){ S.panX=d.px+(e.clientX-d.sx); S.panY=d.py+(e.clientY-d.sy); applyView(); swCursor(e, "grab"); return; }
+  const inStage = e.target instanceof Node && (e.target===stage || stage.contains(e.target));
+  const p=toWorld(e);
+  if (inStage) $("stCursor").textContent = `${Math.round(p.x)}, ${Math.round(p.y)}`;
+  if (d){
+    swCursor(e, d.kind==="resize" ? CURSORS[d.h] : "default");
+    const dx=p.x-d.p0.x, dy=p.y-d.p0.y;
+    if (!d.moved && Math.abs(dx)*S.zoom<3 && Math.abs(dy)*S.zoom<3) return;
+    d.moved=true;
+    if (d.kind==="move"){
+      if (d.layout){ status("Элемент внутри раскладки (GUILayoutGroup) — двигать нельзя, только менять размер", true); return; }
+      let ax=dx, ay=dy; if (e.shiftKey){ if (Math.abs(dx)>Math.abs(dy)) ay=0; else ax=0; }
+      d.rect={...d.r0, x:Math.round(d.r0.x+ax), y:Math.round(d.r0.y+ay)};
+      if (!e.ctrlKey) snapRect(d, "move"); else d.guides=[];
+    } else if (d.kind==="resize"){
+      const r={...d.r0}; const h=d.h;
+      if (h.includes("w")){ r.x=d.r0.x+dx; r.w=d.r0.w-dx; }
+      if (h.includes("e")){ r.w=d.r0.w+dx; }
+      if (h.includes("n")){ r.y=d.r0.y+dy; r.h=d.r0.h-dy; }
+      if (h.includes("s")){ r.h=d.r0.h+dy; }
+      if (e.shiftKey && d.r0.h>0){ const ar=d.r0.w/d.r0.h; if (h.length===2){ r.h=r.w/ar; if(h.includes("n")) r.y=d.r0.y+d.r0.h-r.h; } }
+      r.w=Math.max(1,Math.round(r.w)); r.h=Math.max(1,Math.round(r.h)); r.x=Math.round(r.x); r.y=Math.round(r.y);
+      d.rect=r; if (!e.ctrlKey) snapRect(d, h); else d.guides=[];
+    }
+    renderOverlay(); return;
+  }
+  if (inStage){
+    const h=handleAt(p); stage.style.cursor = h ? CURSORS[h] : (S.space ? "grab" : "");
+    swCursor(e, h ? CURSORS[h] : (S.space ? "grab" : "default"));
+    const hits=hitAll(p.x,p.y); setHover(hits[0] ? hits[0].i : 0);
+  }
+});
+window.addEventListener("mouseup", e=>{ if (S.play && playBtns.has(e.button)) playMouse("up", e); endDrag(); });
+window.addEventListener("pointerup", ()=>endDrag());
+function endDrag(){
+  const d=S.drag; if(!d) return; S.drag=null; stage.classList.remove("panning");
+  if (d.kind==="pan") return;
+  if (d.kind==="move" && !d.moved && d.clickId && d.clickId!==S.sel){ select(d.clickId); renderOverlay(); return; }
+  if (d.moved &&!(d.kind==="move" && d.layout)){
+    const n=S.byId.get(d.id); if (n){ n.x=d.rect.x; n.y=d.rect.y; n.w=d.rect.w; n.h=d.rect.h; }
+    doRect(d.id, d.rect);
+  }
+  d.guides=null; renderOverlay();
+}
+stage.addEventListener("dragstart", e=>e.preventDefault());
+stage.addEventListener("mouseleave", ()=>{ if(!S.drag) setHover(0); $("swCur").classList.remove("in"); });
+
+/** Свой курсор поверх холста (для режима «Окно»): стрелка или значок изменения размера. */
+const SW_CUR = {
+  "default": `<svg width="20" height="24" viewBox="0 0 20 24"><path d="M2 2 L2 19 L6.5 14.8 L9.6 21.6 L12.4 20.4 L9.4 13.7 L15.6 13.6 Z" fill="#fff" stroke="#000" stroke-width="1.3" stroke-linejoin="round"/></svg>`,
+  "ew-resize": `<svg width="26" height="14" viewBox="0 0 26 14"><path d="M1 7 L7 1 V5 H19 V1 L25 7 L19 13 V9 H7 V13 Z" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
+  "ns-resize": `<svg width="14" height="26" viewBox="0 0 14 26"><path d="M7 1 L13 7 H9 V19 H13 L7 25 L1 19 H5 V7 H1 Z" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
+  "nwse-resize": `<svg width="22" height="22" viewBox="0 0 22 22"><path d="M1 1 H9 L6.2 3.8 L18.2 15.8 L21 13 V21 H13 L15.8 18.2 L3.8 6.2 L1 9 Z" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
+  "nesw-resize": `<svg width="22" height="22" viewBox="0 0 22 22"><path d="M21 1 H13 L15.8 3.8 L3.8 15.8 L1 13 V21 H9 L6.2 18.2 L18.2 6.2 L21 9 Z" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
+  "grab": `<svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#fff" stroke="#000" stroke-width="1.3"/><path d="M10 5 V15 M5 10 H15" stroke="#000" stroke-width="1.5"/></svg>`
+};
+const SW_HOT = {"default":[2,2],"ew-resize":[13,7],"ns-resize":[7,13],"nwse-resize":[11,11],"nesw-resize":[11,11],"grab":[10,10]};
+let swShape="";
+function swCursor(e, shape){
+  const c=$("swCur"); if (S.source!=="window") return;
+  if (shape!==swShape){ swShape=shape; c.innerHTML=SW_CUR[shape]||SW_CUR["default"]; }
+  const r=stage.getBoundingClientRect(), [hx,hy]=SW_HOT[shape]||[2,2];
+  c.style.transform=`translate(${e.clientX-r.left-hx}px,${e.clientY-r.top-hy}px)`;
+  c.classList.add("in");
+}
+stage.addEventListener("dblclick", e=>{ const p=toWorld(e); const hits=hitAll(p.x,p.y); if (hits.length>1){ const i=hits.findIndex(n=>n.i===S.sel); select(hits[(i+1)%hits.length].i); } });
+
+/** Привязка к краям и центрам родителя и соседей (6 экранных px). */
+function snapRect(d, mode){
+  const n=S.byId.get(d.id); d.guides=[]; if(!n) return;
+  const tol=6/S.zoom, r=d.rect;
+  const others=[]; if (n.parent){ others.push(n.parent); (n.parent.c||[]).forEach(s=>{ if(s!==n && !s.hidden) others.push(s); }); }
+  const xs=[], ys=[];
+  for (const o of others){ xs.push(o.x, o.x+o.w/2, o.x+o.w); ys.push(o.y, o.y+o.h/2, o.y+o.h); }
+  const best=(vals, targets)=>{ let b=null; for (const v of vals) for (const t of targets){ const dd=t-v.v; if (Math.abs(dd)<=tol && (!b||Math.abs(dd)<Math.abs(b.d))) b={d:dd,t,k:v.k}; } return b; };
+  if (mode==="move"){
+    const bx=best([{v:r.x,k:0},{v:r.x+r.w/2,k:1},{v:r.x+r.w,k:2}], xs); if (bx){ r.x=Math.round(r.x+bx.d); d.guides.push({v:true,p:bx.t}); }
+    const by=best([{v:r.y,k:0},{v:r.y+r.h/2,k:1},{v:r.y+r.h,k:2}], ys); if (by){ r.y=Math.round(r.y+by.d); d.guides.push({v:false,p:by.t}); }
+  } else {
+    if (mode.includes("e")){ const b=best([{v:r.x+r.w}], xs); if(b){ r.w=Math.round(r.w+b.d); d.guides.push({v:true,p:b.t}); } }
+    if (mode.includes("w")){ const b=best([{v:r.x}], xs); if(b){ r.x=Math.round(r.x+b.d); r.w=Math.round(r.w-b.d); d.guides.push({v:true,p:b.t}); } }
+    if (mode.includes("s")){ const b=best([{v:r.y+r.h}], ys); if(b){ r.h=Math.round(r.h+b.d); d.guides.push({v:false,p:b.t}); } }
+    if (mode.includes("n")){ const b=best([{v:r.y}], ys); if(b){ r.y=Math.round(r.y+b.d); r.h=Math.round(r.h-b.d); d.guides.push({v:false,p:b.t}); } }
+  }
+}
+
+// контекстное меню: все слои под курсором (как «Select layer» в Figma)
+stage.addEventListener("contextmenu", e=>{
+  e.preventDefault();
+  if (S.play) return; const p=toWorld(e); const hits=hitAll(p.x,p.y); const ctx=$("ctx");
+  if (!hits.length){ hideCtx(); return; }
+  ctx.innerHTML = `<div class="h">Слои под курсором (${hits.length})</div>` + hits.slice(0,40).map(n=>`<div data-id="${n.i}">${"&nbsp;".repeat(Math.min(n.depth,12))}${esc(label(n))}${n.s?` <span style="opacity:.6">“${esc(n.s)}”</span>`:""}</div>`).join("");
+  ctx.style.display="block";
+  ctx.style.left=Math.min(e.clientX, innerWidth-ctx.offsetWidth-8)+"px"; ctx.style.top=Math.min(e.clientY, innerHeight-ctx.offsetHeight-8)+"px";
+});
+$("ctx").addEventListener("click", e=>{ const d=e.target.closest("[data-id]"); if(d){ select(+d.dataset.id); } hideCtx(); });
+$("ctx").addEventListener("mousemove", e=>{ const d=e.target.closest("[data-id]"); setHover(d ? +d.dataset.id : 0); });
+function hideCtx(){ $("ctx").style.display="none"; }
+document.addEventListener("mousedown", e=>{ if(!$("ctx").contains(e.target)) hideCtx(); });
+
+// ============================================================ клавиатура
+document.addEventListener("keydown", e=>{
+  if (e.key==="Escape" && $("help").style.display==="flex"){ toggleHelp(); return; }
+  const typing = e.target.tagName==="INPUT" || e.target.tagName==="SELECT";
+  if (e.key==="F8"){ e.preventDefault(); togglePlay(); return; }
+  if (S.play && !typing){
+    if (e.key==="F5" || e.key==="F12") return;          // перезагрузка и DevTools браузера остаются браузеру
+    e.preventDefault();
+    if (!e.repeat) playKeys.add(e.code);
+    playQueue({t:"kd", code:e.code, key:e.key, ctrl:e.ctrlKey, shift:e.shiftKey, alt:e.altKey});
+    return;
+  }
+  if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="s"){ e.preventDefault(); doExport(); return; }
+  if (typing) return;
+  if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="z"){ e.preventDefault(); undoRedo(e.shiftKey); return; }
+  if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="y"){ e.preventDefault(); undoRedo(true); return; }
+  if (e.key===" "){ e.preventDefault(); if(!S.space){ S.space=true; stage.classList.add("pan"); } return; }
+  if (e.key==="Alt"){ e.preventDefault(); if(!S.alt){ S.alt=true; renderOverlay(); } return; }
+  if (e.shiftKey && e.code==="Digit1"){ fit(); return; }
+  if (e.shiftKey && e.code==="Digit2"){ zoomToSel(); return; }
+  if (e.key==="?" || e.key==="F1"){ e.preventDefault(); toggleHelp(); return; }
+  if (e.shiftKey && e.code==="Digit0"){ const r=stage.getBoundingClientRect(); zoomAt(1, r.width/2, r.height/2); return; }
+  if (e.key==="r"||e.key==="R"||e.key==="к"||e.key==="К"){ refreshShot(true); return; }
+  if (e.key==="b"||e.key==="B"||e.key==="и"||e.key==="И"){ toggleBoxes(); return; }
+  if (e.key==="m"||e.key==="M"||e.key==="ь"||e.key==="Ь"){ toggleBoxm(); return; }
+  const n=S.byId.get(S.sel);
+  if (e.key==="Escape"){ if (n && n.parent) select(n.parent.i); else select(0); return; }
+  if (e.key==="Delete"){ removeSelected(); return; }
+  if ((e.key==="a"||e.key==="A"||e.key==="ф"||e.key==="Ф") && !e.ctrlKey){ showAddMenu($("bAdd")); return; }
+  if (e.key==="Enter" && n && n.c && n.c.length){ const k=n.c.find(c=>!c.hidden)||n.c[0]; select(k.i); return; }
+  if (e.key==="Tab" && n && n.parent){ e.preventDefault(); const sib=n.parent.c; const i=sib.indexOf(n); select(sib[(i+(e.shiftKey?-1:1)+sib.length)%sib.length].i); return; }
+  if (n && e.key.startsWith("Arrow")){
+    e.preventDefault(); if (n.lg){ status("Внутри раскладки — сдвигать нельзя", true); return; }
+    const st=e.shiftKey?10:1; const r={x:n.x,y:n.y,w:n.w,h:n.h};
+    if (e.key==="ArrowLeft") r.x-=st; if (e.key==="ArrowRight") r.x+=st; if (e.key==="ArrowUp") r.y-=st; if (e.key==="ArrowDown") r.y+=st;
+    n.x=r.x; n.y=r.y; renderOverlay(); doRect(n.i, r, "nudge");
+  }
+});
+document.addEventListener("keyup", e=>{
+  if (S.play && playKeys.has(e.code)){ e.preventDefault(); playKeys.delete(e.code); playQueue({t:"ku", code:e.code}); return; }
+  if (e.key===" "){ S.space=false; stage.classList.remove("pan"); }
+  if (e.key==="Alt"){ S.alt=false; renderOverlay(); }
+});
+window.addEventListener("blur", ()=>{ if (S.play) releaseAll(); S.space=false; S.alt=false; stage.classList.remove("pan"); renderOverlay(); });
+
+// ============================================================ кнопки
+$("bUndo").onclick=()=>undoRedo(false);
+$("bRedo").onclick=()=>undoRedo(true);
+$("bShot").onclick=()=>refreshShot(true);
+$("bLive").onclick=()=>{ S.live=!S.live; $("bLive").classList.toggle("on", S.live); if(S.live) refreshShot(true); };
+$("bBoxes").onclick=toggleBoxes;
+function toggleBoxes(){ S.boxes=!S.boxes; $("bBoxes").classList.toggle("on", S.boxes); renderOverlay(); }
+function toggleBoxm(){ S.boxm=!S.boxm; $("bBoxm").classList.toggle("on", S.boxm); renderOverlay(); }
+$("bBoxm").onclick=toggleBoxm;
+// ---------------- добавление и удаление элементов
+let kindsCache=null;
+async function showAddMenu(anchorEl){
+  if (!S.sel){ status("Сначала выберите родителя — новый элемент станет его ребёнком", true); return; }
+  try{ kindsCache = kindsCache || await api.kinds(); }catch(e){ status(e.message, true); return; }
+  const n=S.byId.get(S.sel), ctx=$("ctx");
+  ctx.innerHTML = `<div class="h">Добавить в ${esc(n ? label(n) : "выбранный")}</div>` + kindsCache.map(k=>`<div data-kind="${k.type}">${esc(k.label)} <span style="opacity:.55">${k.type}</span></div>`).join("");
+  ctx.style.display="block";
+  const r = anchorEl ? anchorEl.getBoundingClientRect() : {left:innerWidth/2, bottom:80};
+  ctx.style.left=Math.min(r.left, innerWidth-ctx.offsetWidth-8)+"px"; ctx.style.top=(r.bottom+4)+"px";
+  ctx.onclick = async e=>{
+    const d=e.target.closest("[data-kind]"); hideCtx(); ctx.onclick=null; if(!d) return;
+    try{
+      const parent=S.sel; const p=await api.add(parent, d.dataset.kind);
+      S.undo.push({id:p.id, kind:"add", parent, type:d.dataset.kind, changes:[], t:Date.now()}); S.redo=[]; updUndo();
+      S.v=-1; S.expanded.add(parent);
+      await select(p.id);
+      status(`Добавлен ${p.type}. Тащите его, меняйте размер и текст; Delete — удалить`);
+    }catch(err){ status(err.message, true); }
+  };
+}
+async function removeSelected(){
+  const id=S.sel; if(!id || !S.props || !S.props.added){ status("Удалять можно только элементы, добавленные в редакторе (штатные скрывайте глазом)", true); return; }
+  try{ const r=await api.remove(id); S.v=-1; status("Элемент удалён"); await select(r.parent||0); }catch(e){ status(e.message, true); }
+}
+$("bAdd").onclick=e=>showAddMenu(e.currentTarget);
+$("bDel").onclick=removeSelected;
+
+$("bRevert").onclick=async()=>{ if(!S.sel) return; const before=snapshot(); try{ const p=await api.revert(S.sel); afterMutation(S.sel, before, p, null); status("Исходные значения возвращены"); }catch(e){ status(e.message,true);} };
+$("bExport").onclick=doExport;
+$("bHelp").onclick=toggleHelp;
+$("help").onclick=e=>{ if(e.target.id==="help") toggleHelp(); };
+function toggleHelp(){ const h=$("help"); h.style.display = h.style.display==="flex" ? "none" : "flex"; }
+function zoomToSel(){
+  const n=S.byId.get(S.sel); if(!n) return; const r=stage.getBoundingClientRect(); const m=80;
+  S.zoom=Math.max(0.05, Math.min(8, Math.min((r.width-2*m)/Math.max(n.w,1), (r.height-2*m)/Math.max(n.h,1))));
+  S.panX = r.width/2 - (n.x+n.w/2)*S.zoom; S.panY = r.height/2 - (n.y+n.h/2)*S.zoom; applyView();
+}
+// настройки редактора запоминаются в браузере
+const PREF_KEY="uidevtools.prefs";
+function savePrefs(){ try{ const cs=document.documentElement.style; localStorage.setItem(PREF_KEY, JSON.stringify({live:S.live, boxes:S.boxes, source:S.source, lw:cs.getPropertyValue("--lw"), rw:cs.getPropertyValue("--rw")})); }catch(e){} }
+function loadPrefs(){ try{ const p=JSON.parse(localStorage.getItem(PREF_KEY)||"{}");
+  if (typeof p.live==="boolean") S.live=p.live; if (typeof p.boxes==="boolean") S.boxes=p.boxes;
+  if (["window","stream","shot"].includes(p.source)) S.prefSource=p.source;
+  if (p.lw) document.documentElement.style.setProperty("--lw", p.lw); if (p.rw) document.documentElement.style.setProperty("--rw", p.rw);
+}catch(e){} }
+loadPrefs();
+setInterval(savePrefs, 2000);
+async function doExport(){ try{ const r=await api.exportAll(); status(`Экспорт: ${r.count} эл. → ${r.file}`); loadEdits(); }catch(e){ status("Экспорт: "+e.message, true); } }
+$("zoomSel").onchange=e=>{ const v=e.target.value; const r=stage.getBoundingClientRect(); if (v==="fit") fit(); else if (v!=="cur") zoomAt(+v, r.width/2, r.height/2); };
+window.addEventListener("resize", ()=>{ if(!S.fitted) fit(); else applyView(); });
+
+// изменение ширины боковых панелей
+for (const side of ["l","r"]){
+  const rz=document.createElement("div"); rz.className="resizer"; document.body.appendChild(rz);
+  const place=()=>{ const w=parseInt(getComputedStyle(document.documentElement).getPropertyValue(side==="l"?"--lw":"--rw"))||(side==="l"?270:300); rz.style.left = side==="l" ? (w-2)+"px" : `calc(100% - ${w+3}px)`; };
+  place();
+  rz.addEventListener("mousedown", e=>{ e.preventDefault();
+    const mv=ev=>{ const w = side==="l" ? ev.clientX : innerWidth-ev.clientX; document.documentElement.style.setProperty(side==="l"?"--lw":"--rw", Math.max(180,Math.min(600,w))+"px"); place(); applyView(); };
+    const up=()=>{ document.removeEventListener("mousemove",mv); document.removeEventListener("mouseup",up); };
+    document.addEventListener("mousemove",mv); document.addEventListener("mouseup",up);
+  });
+}
+
+// ============================================================ mock: проверка редактора без игры
+function makeMock(){
+  const W=3440, H=1440; let id=1; const props=new Map(); const edits=[];
+  const node=(t, r, kids=[], extra={})=>{ const n={i:id++, t, r, ...extra}; if(kids.length) n.c=kids; return n; };
+  const rows=[]; for(let i=0;i<14;i++){ const y=330+i*56; rows.push(node("GUIFrame",[300,y,1000,52],[ node("GUITextBlock",[320,y+6,600,22],[],{s:["Бредоген","Гиперцин","Крюк","Тяжёлый ящик","40-мм граната"][i%5]}), node("GUITextBlock",[1120,y+14,120,22],[],{s:(30+i*7)+" кред."}), node("GUIButton",[1250,y+8,40,36],[node("GUITextBlock",[1250,y+8,40,36],[],{s:"+"})]) ], {lg:true,u:"item"+i})); }
+  const list=node("GUIListBox",[290,320,1020,860],[node("GUIFrame",[290,320,1000,1200],rows)],{clip:true});
+  const tree=[ node("GUIFrame",[0,0,W,H],[
+      node("GUIFrame",[260,180,1080,1060],[ node("GUITextBlock",[290,200,400,50],[],{s:"МАГАЗИН",u:"title",pad:[12,6,12,6]}), node("GUILayoutGroup",[290,270,700,40],[ node("GUIButton",[290,270,220,40],[],{lg:true,u:"buy"}), node("GUIButton",[520,270,220,40],[],{lg:true,u:"sell"}), node("GUIButton",[750,270,220,40],[],{lg:true,u:"repair"}) ],{lay:{h:true,st:false,gap:10,ca:"CenterLeft"}}), list ],{u:"storeframe"}),
+      node("GUIFrame",[1400,180,900,1060],[ node("GUITextBlock",[1430,200,500,50],[],{s:"ЯЩИК С ТОВАРОМ"}), node("GUIButton",[1960,1150,320,60],[node("GUITextBlock",[1960,1150,320,60],[],{s:"КУПИТЬ"})],{u:"confirm"}) ]),
+      node("GUIFrame",[2600,40,800,1360],[],{hid:true,n:12})
+    ])];
+  const all=[]; const walk=(n,par)=>{ n.par=par; all.push(n); (n.c||[]).forEach(c=>walk(c,n)); }; tree.forEach(n=>walk(n,null));
+  const get=i=>all.find(n=>n.i===i);
+  const clean=t=>JSON.parse(JSON.stringify(t,(k,v)=>k==="par"?undefined:v));
+  const pfor=n=>{ if(!props.has(n.i)) props.set(n.i,{Text:n.s||"",RelativeSize:"0.5,0.1",RelativeOffset:"0,0",AbsoluteOffset:"0,0",ScreenSpaceOffset:"0,0",NonScaledSize:`${n.r[2]},${n.r[3]}`,MinSize:"0,0",MaxSize:"2147483647,2147483647",Anchor:"TopLeft",Pivot:"TopLeft",Visible:"true",IgnoreLayoutGroups:"false",Color:"255,255,255,255",TextScale:"1",Font:"Font",TextAlignment:"Left",TextColor:"220,220,220,255",Padding:"4,4,4,4"}); return props.get(n.i); };
+  const from=new Map();
+  const P=i=>{ const n=get(i); const v=pfor(n); const isT=n.t==="GUITextBlock"; const f=from.get(i)||{};
+    const def=[["RelativeSize","RectTransform","num",2,false,0.01],["RelativeOffset","RectTransform","num",2,false,0.01],["AbsoluteOffset","RectTransform","num",2,true,1],["ScreenSpaceOffset","RectTransform","num",2,true,1],["NonScaledSize","RectTransform","num",2,true,1],["MinSize","RectTransform","num",2,true,1],["MaxSize","RectTransform","num",2,true,1],["Anchor","RectTransform","enum"],["Pivot","RectTransform","enum"],["Visible","GUIComponent","bool"],["IgnoreLayoutGroups","GUIComponent","bool"],["Color","GUIComponent","num",4,true,5]]
+      .concat(/TextBlock|Button|TickBox|TextBox/.test(n.t)?[["Text","Текст","text"]]:[])
+      .concat(isT?[["TextScale","GUITextBlock","num",1,false,0.05],["Font","GUITextBlock","font"],["TextAlignment","GUITextBlock","enum"],["TextColor","GUITextBlock","num",4,true,5],["Padding","GUITextBlock","num",4,false,1]]:[]);
+    const anchors=["TopLeft","TopCenter","TopRight","CenterLeft","Center","CenterRight","BottomLeft","BottomCenter","BottomRight"];
+    return {id:i,type:n.t,label:n.t+(n.u?" #"+n.u:"")+(n.s?` "${n.s}"`:""),path:"GUIFrame/…/"+n.t,rect:n.r.slice(),parentRect:n.par?n.par.r.slice():[0,0,W,H],inLayout:!!n.lg,added:!!n.add,edited:from.has(i),
+      props:def.map(([nm,g,k,c,int,step])=>({n:nm,g,k,c:c||1,int:!!int,step:step||1,val:v[nm],...(f[nm]!==undefined?{from:f[nm]}:{}),...(k==="enum"?{opts:nm==="TextAlignment"?["Left","Center","Right","TopLeft","CenterLeft","BottomLeft"]:anchors}:k==="font"?{opts:["Font","SmallFont","LargeFont","SubHeadingFont","DigitalFont","MonospacedFont"]}:{})}))};
+  };
+  const touch=(i,nm,val)=>{ if(nm==="Text") get(i).s=val; const v=pfor(get(i)); const f=from.get(i)||{}; if(f[nm]===undefined) f[nm]=v[nm]; from.set(i,f); v[nm]=val; get(i).e=true; if(!edits.find(e=>e.id===i)) edits.push({id:i}); ver++; };
+  let ver=1;
+  // «снимок»: рисуем рамки на canvas
+  const shotUrl=()=>{ const c=document.createElement("canvas"); c.width=W; c.height=H; const g=c.getContext("2d");
+    const grd=g.createLinearGradient(0,0,W,H); grd.addColorStop(0,"#0b2a33"); grd.addColorStop(1,"#081418"); g.fillStyle=grd; g.fillRect(0,0,W,H);
+    for(const n of all){ if(n.hid||n.par&&n.par.hid) continue; const [x,y,w,h]=n.r;
+      if(n.t==="GUIFrame"&&n.par){ g.fillStyle="rgba(20,30,28,.85)"; g.fillRect(x,y,w,h); g.strokeStyle="#3e6b55"; g.strokeRect(x+.5,y+.5,w-1,h-1); }
+      if(n.t==="GUIButton"){ g.fillStyle="#2a3b33"; g.fillRect(x,y,w,h); g.strokeStyle="#6a9"; g.strokeRect(x+.5,y+.5,w-1,h-1); }
+      if(n.t==="GUITextBlock"&&n.s){ g.fillStyle="#d8e0dc"; g.font=`${Math.min(32,h*0.75)|0}px Segoe UI`; g.textBaseline="middle"; g.fillText(n.s,x+4,y+h/2); } }
+    return c.toDataURL(); };
+  return {
+    async state(v){ return v===ver?{v:ver,same:true,sel:0,screen:"MockStore",w:W,h:H,edits:edits.length}:{v:ver,sel:0,screen:"MockStore",w:W,h:H,edits:edits.length,tree:clean(tree)}; },
+    async props(i){ return P(i); },
+    async set(i,nm,val){ touch(i,nm,val); return P(i); },
+    async rect(i,r){ const n=get(i); const dx=r.x-n.r[0], dy=r.y-n.r[1]; const mv=(m)=>{ m.r[0]+=dx; m.r[1]+=dy; (m.c||[]).forEach(mv); }; if(!n.lg) mv(n); n.r[2]=r.w; n.r[3]=r.h; touch(i,"AbsoluteOffset",`${dx},${dy}`); return P(i); },
+    async revert(i){ const f=from.get(i)||{}; const v=pfor(get(i)); Object.assign(v,f); from.delete(i); ver++; return P(i); },
+    async select(){ return {ok:true}; }, async hover(){ return {ok:true}; }, async input(ev){ (window.__mockInput=window.__mockInput||[]).push(...ev); return {ok:true}; },
+    async kinds(){ return [{type:"GUIFrame",label:"Рамка"},{type:"GUITextBlock",label:"Текст"},{type:"GUIButton",label:"Кнопка"}]; },
+    async add(parent,type){ const pn=get(parent); const pr=pn.r; const w=Math.round(pr[2]*0.3), h=Math.round(pr[3]*0.1); const nn={i:id++,t:type,r:[pr[0]+(pr[2]-w)/2|0,pr[1]+(pr[3]-h)/2|0,w,h],add:true,u:"uidt-"+Math.random().toString(16).slice(2,10),s:type==="GUIFrame"?undefined:"Новый текст",par:pn}; (pn.c=pn.c||[]).push(nn); all.push(nn); ver++; return P(nn.i); },
+    async remove(i){ const n=get(i); const pn=n.par; pn.c=pn.c.filter(c=>c!==n); all.splice(all.indexOf(n),1); ver++; return {ok:true,parent:pn.i}; },
+    async exportAll(){ return {ok:true,count:edits.length,file:"(mock) edits.json"}; },
+    async edits(){ return edits.filter(e=>from.has(e.id)).map(e=>{ const n=get(e.id), v=pfor(n), f=from.get(e.id); const Props={}; for(const k in f) Props[k]={From:f[k],To:v[k]}; return {Id:e.id,Screen:"MockStore",Type:n.t,UserData:n.u,Text:n.s,Path:"GUIFrame/…/"+n.t,Props,Code:`// MockStore: GUIFrame/…/${n.t}\n`+Object.keys(f).map(k=>`c.RectTransform.${k} = /* ${v[k]} */;`).join("\n")}; }); },
+    async code(i){ const l=(await this.edits()).find(e=>e.Id===i); return {code:l?l.Code:""}; },
+    async shot(){ return shotUrl(); }
+  };
+}
+
+// ============================================================ старт
+$("bLive").classList.toggle("on", S.live); $("bBoxes").classList.toggle("on", S.boxes); $("bBoxm").classList.toggle("on", S.boxm);
+renderProps(); applyView(); poll(); shotLoop();
+// захват окна браузер разрешает только по клику, поэтому стартуем с потока
+setSource(S.prefSource==="shot" ? "shot" : "stream", S.prefSource==="window" ? "Нажмите «Окно», чтобы снова захватить окно игры (браузер спросит разрешение)" : undefined);
+</script>
+</body>
+</html>

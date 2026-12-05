@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>UIDevTools</AssemblyName>
+    <RootNamespace>UIDevTools</RootNamespace>
+    <Version>1.0.0</Version>
+    <Company>ToxesFoxes</Company>
+    <Product>UI DevTools</Product>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="GameVersion" Value="1.15.34.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Barotrauma"><HintPath>$(BaroDir)\Barotrauma.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BarotraumaCore"><HintPath>$(BaroDir)\BarotraumaCore.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(BaroDir)\0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="MonoGame.Framework"><HintPath>$(BaroDir)\MonoGame.Framework.Windows.NetStandard.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="XNATypes"><HintPath>$(BaroDir)\XNATypes.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <!-- BaroDir и копирование в LocalMods (DLL + mod/: filelist.xml, PluginInfo.xml, editor.html):
+       Directory.Build.props / .targets в корне -->
+
+</Project>
