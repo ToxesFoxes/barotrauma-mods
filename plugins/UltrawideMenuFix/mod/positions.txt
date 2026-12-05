@@ -1,0 +1,5 @@
+Settings -289 17
+NewGame 0 0
+LoadGame -8 -17
+HostServer 0 0
+Tutorials 0 0

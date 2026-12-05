@@ -1,0 +1,18 @@
+<Project>
+  <!--
+    После сборки кладём мод в LocalMods: DLL, filelist.xml, PluginInfo.xml и прочее из папки mod/.
+    Файлы настроек (*.txt) копируются только если их там ещё нет, чтобы не затереть свои значения.
+    Отключить копирование: -p:NoDeploy=true
+  -->
+  <Target Name="CopyToMod" AfterTargets="Build" Condition="'$(ModDir)' != '' And '$(NoDeploy)' != 'true'">
+    <ItemGroup>
+      <ModFile Include="mod\**\*" Exclude="mod\**\*.txt" />
+      <ModSetting Include="mod\**\*.txt" />
+    </ItemGroup>
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(ModFile)" DestinationFiles="@(ModFile->'$(ModDir)\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(ModSetting)" DestinationFolder="$(ModDir)\%(ModSetting.RecursiveDir)"
+          Condition="!Exists('$(ModDir)\%(ModSetting.RecursiveDir)%(ModSetting.Filename)%(ModSetting.Extension)')" />
+    <Message Importance="high" Text="$(MSBuildProjectName) -> $(ModDir)" />
+  </Target>
+</Project>

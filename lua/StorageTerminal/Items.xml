@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Items>
+  <!-- Складской терминал: держишь в руке - слева мини-карта с поиском, справа список хранилищ -->
+  <Item name="Складской терминал" identifier="tf_storageterminal" description="Показывает все хранилища вокруг: что в них лежит, где они и как далеко. Держи в руке." category="Equipment" Tags="smallitem,sonar" cargocontaineridentifier="metalcrate" Scale="0.5" impactsoundtag="impact_metal_light">
+    <PreferredContainer primary="divingcab,engcab"/>
+    <Price baseprice="150" sold="false" />
+    <Deconstruct time="10">
+      <Item identifier="copper" />
+      <Item identifier="plastic" />
+    </Deconstruct>
+    <Fabricate suitablefabricators="fabricator" requiredtime="15">
+      <RequiredSkill identifier="electrical" level="20" />
+      <RequiredItem identifier="fpgacircuit" />
+      <RequiredItem identifier="plastic" />
+    </Fabricate>
+    <!-- свои текстуры: иконка 128x128, спрайт 72x56 (при Scale 0.5 в мире 36x28, как у ванильного монитора) -->
+    <InventoryIcon texture="%ModDir%/Content/terminal_icon.png" sourcerect="0,0,128,128" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Content/terminal_sprite.png" sourcerect="0,0,72,56" depth="0.55" origin="0.5,0.5" />
+    <Body width="40" height="22" density="15" />
+    <Holdable slots="Any,RightHand,LeftHand" holdangle="30" handle1="-10,0" msg="ItemMsgPickUpSelect" />
+    <!-- только поиск предметов: так карта сразу открывается в нужном режиме (состояние отсеков есть у статус-планшета) -->
+    <MiniMap enableitemfinder="true" enablehullstatus="false" enablehullcondition="false" enableelectricalview="false" drawhudwhenequipped="true" displaybordersize="-0.1" characterusable="false" allowuioverlap="true">
+      <GuiFrame relativesize="0.4,0.4" anchor="CenterLeft" relativeoffset="0.006,-0.01" style="ItemUI" />
+    </MiniMap>
+  </Item>
+
+  <!-- Метка зоны: табличка на стену с твоим текстом -->
+  <Item name="Метка зоны" identifier="tf_zonemarker" description="Табличка с подписью для отсека: «материалы», «на продажу» и т.п. Текст задаётся, пока держишь её в руке, или в складском терминале. Крепится к стене, снимается гаечным ключом." category="Misc" Tags="mediumitem,tf_zonemarker" scale="0.5" isshootable="true" impactsoundtag="impact_metal_light" cargocontaineridentifier="metalcrate" AllowRotatingInEditor="false">
+    <!-- своя табличка 126x48: стальная пластина с жёлто-чёрными полосами, текст ложится на тёмную панель -->
+    <Sprite texture="%ModDir%/Content/zone_marker.png" depth="0.85" sourcerect="0,0,126,48" />
+    <Price baseprice="20" sold="false" />
+    <Deconstruct time="5">
+      <Item identifier="plastic" />
+    </Deconstruct>
+    <Fabricate suitablefabricators="fabricator" requiredtime="5">
+      <RequiredItem identifier="plastic" />
+    </Fabricate>
+    <Body width="120" height="40" density="20" />
+    <!-- отступы под тёмную панель таблички (между полосами) -->
+    <ItemLabel text="Зона" ignorelocalization="true" scrollable="false" padding="22,9,22,9" textcolor="1,0.82,0.35,1" />
+    <Holdable selectkey="Select" pickkey="Use" slots="Any,RightHand,LeftHand" msg="ItemMsgDetachWrench" MsgWhenDropped="ItemMsgPickupSelect" PickingTime="3.0" aimpos="65,-10" handle1="0,0" attachable="true" AllowInGameSpriteDepthEditing="true" aimable="true">
+      <RequiredItem items="wrench,deattachtool" excludeditems="multitool" type="Equipped" />
+    </Holdable>
+  </Item>
+</Items>

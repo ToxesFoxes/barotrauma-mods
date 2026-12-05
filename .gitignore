@@ -1,0 +1,22 @@
+# сборка
+bin/
+obj/
+*.user
+.vs/
+.vscode/
+.idea/
+
+# локальный путь к игре
+Directory.Build.local.props
+
+# журналы модов
+*.log
+
+# пользовательские данные Lua-модов (в репозитории лежат *.example.txt)
+lua/StorageTerminal/lists.txt
+lua/StorageTerminal/presets.txt
+lua/StorageTerminal/settings.txt
+lua/FreeItemWindows/sonar_positions.txt
+
+# правки чужих модов из Мастерской — только локально, свой git внутри
+workshop-fixes/

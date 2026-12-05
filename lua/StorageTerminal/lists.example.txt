@@ -1,0 +1,52 @@
+list	На продажу	strict=1,prices=1,targets=0
+item	На продажу	banditclothes1
+item	На продажу	banditclothes2
+item	На продажу	batterycell#0#100
+item	На продажу	batterycell#0#13
+item	На продажу	batterycell#1#100
+item	На продажу	cd_album_grip#0#100
+item	На продажу	cd_album_piraterave1#0#100
+item	На продажу	coilgunammoboxexplosive#0#0
+item	На продажу	fuelrod#0#0
+item	На продажу	fuelrod#1#0
+item	На продажу	piratebandana
+item	На продажу	piratecaptainhat
+item	На продажу	piratehelmet
+item	На продажу	rum
+item	На продажу	thoriumfuelrod#0#0
+item	На продажу	weldingfueltank#0#0
+item	На продажу	weldingfueltank#1#0
+list	Материалы	strict=0,prices=0,targets=0
+item	Материалы	alienblood
+item	Материалы	aluminium
+item	Материалы	antibloodloss2
+item	Материалы	calcium
+item	Материалы	carbon
+item	Материалы	chlorine
+item	Материалы	copper
+item	Материалы	creepingorange
+item	Материалы	dementonite
+item	Материалы	ethanol
+item	Материалы	fiberplant
+item	Материалы	fpgacircuit
+item	Материалы	fulgurium
+item	Материалы	incendium
+item	Материалы	iron
+item	Материалы	lead
+item	Материалы	lithium
+item	Материалы	organicfiber
+item	Материалы	phosphorus
+item	Материалы	physicorium
+item	Материалы	plastic
+item	Материалы	potassium
+item	Материалы	rubber
+item	Материалы	silicon
+item	Материалы	sodium
+item	Материалы	steel
+item	Материалы	sulphuriteshard
+item	Материалы	thorium
+item	Материалы	tin
+item	Материалы	titanium
+item	Материалы	titaniumaluminiumalloy
+item	Материалы	uranium
+item	Материалы	zinc

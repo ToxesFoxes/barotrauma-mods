@@ -1,0 +1,6 @@
+rowheight=50
+nameshare=0.78
+smalltext=0.72
+nametext=0.85
+panelwidth=820
+categoryscale=0.8

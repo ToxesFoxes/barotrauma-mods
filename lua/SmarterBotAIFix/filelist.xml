@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<contentpackage name="Smarter Bot AI (sandbox fix)" modversion="1.0.0" corepackage="False" gameversion="1.15.33.2">
+  <Other file="%ModDir%/Lua/Autorun/sbai_sandbox_fix.lua" />
+</contentpackage>

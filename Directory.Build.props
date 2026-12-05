@@ -1,0 +1,16 @@
+<Project>
+  <!--
+    Общие настройки для всех C#-плагинов.
+    Путь к игре: свойство BaroDir. Переопределить можно так:
+      - dotnet build -c Release -p:BaroDir="D:\SteamLibrary\steamapps\common\Barotrauma"
+      - переменная окружения BaroDir
+      - файл Directory.Build.local.props рядом с этим (в .gitignore), с тем же PropertyGroup
+  -->
+  <Import Project="Directory.Build.local.props" Condition="Exists('$(MSBuildThisFileDirectory)Directory.Build.local.props')" />
+
+  <PropertyGroup>
+    <BaroDir Condition="'$(BaroDir)' == ''">F:\Games\steamapps\common\Barotrauma</BaroDir>
+    <!-- куда класть собранный мод; пусто = не копировать (-p:ModDir=) -->
+    <ModDir Condition="'$(ModDir)' == '' And '$(NoDeploy)' != 'true'">$(BaroDir)\LocalMods\$(MSBuildProjectName)</ModDir>
+  </PropertyGroup>
+</Project>
