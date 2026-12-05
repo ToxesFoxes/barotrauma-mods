@@ -16,6 +16,8 @@ C#-плагины для встроенного в игру LuaCs, Lua-моды 
 
 Каждый плагин — клиентский (`targets="Client"`), в мультиплеере не синхронизируется.
 
+[![UIDevTools: браузерный редактор интерфейса игры](plugins/UIDevTools/screenshot.png)](plugins/UIDevTools/README.md)
+
 ### Lua-моды (`lua/`)
 
 | Мод | Что делает |

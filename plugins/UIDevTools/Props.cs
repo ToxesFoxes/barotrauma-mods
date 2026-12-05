@@ -42,15 +42,18 @@ public sealed class Prop
     public object FromFloats(float[] f, object sample) => sample switch
     {
         float => f[0],
-        int => (int)Math.Round(f[0]),
+        int => I(f[0]),
         Vector2 => new Vector2(f[0], f[1]),
-        Point => new Point((int)Math.Round(f[0]), (int)Math.Round(f[1])),
+        Point => new Point(I(f[0]), I(f[1])),
         Color => new Color(B(f[0]), B(f[1]), B(f[2]), B(f[3])),
         Vector4 => new Vector4(f[0], f[1], f[2], f[3]),
         _ => sample
     };
 
     private static int B(float x) => Math.Clamp((int)Math.Round(x), 0, 255);
+
+    /// <summary>float -> int без переполнения: «без ограничения» в игре - int.MaxValue, во float он округляется вверх.</summary>
+    private static int I(float x) => x >= int.MaxValue ? int.MaxValue : x <= int.MinValue ? int.MinValue : (int)Math.Round(x);
 
     // ------------------------------------------------ строковое представление для JSON
 
@@ -68,7 +71,7 @@ public sealed class Prop
     }
 
     public static string FormatNum(float x, bool isInt) =>
-        isInt ? ((long)Math.Round(x)).ToString(CultureInfo.InvariantCulture)
+        isInt ? (x >= int.MaxValue ? "2147483647" : x <= int.MinValue ? "-2147483648" : ((long)Math.Round(x)).ToString(CultureInfo.InvariantCulture))
               : Math.Round(x, 4).ToString("0.####", CultureInfo.InvariantCulture);
 
     public bool TryParse(string s, object sample, out object value)

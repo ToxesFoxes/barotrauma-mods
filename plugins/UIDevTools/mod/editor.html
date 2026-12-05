@@ -790,7 +790,7 @@ function propRow(p){
         `<div class="grid4" style="flex:1">${parts.map((v,i)=>numBox("RGBA"[i], v, p.n+":"+i, p.step, true)).join("")}</div></div>`;
     } else {
       const letters = parts.length===2 ? "XY" : parts.length===4 ? "LTRB" : " ";
-      ctl = `<div class="multi" style="grid-template-columns:repeat(${parts.length},1fr)">${parts.map((v,i)=>numBox(parts.length>1?letters[i]:"↕", v==="2147483647"?"max":v, p.n+":"+i, p.step, p.int)).join("")}</div>`;
+      ctl = `<div class="multi" style="grid-template-columns:repeat(${parts.length},1fr)">${parts.map((v,i)=>numBox(parts.length>1?letters[i]:"↕", (+v>=2147483647?"max":v), p.n+":"+i, p.step, p.int)).join("")}</div>`;
     }
   } else if (p.k==="text"){
     ctl = `<input class="txtin" data-text="${p.n}" value="${esc(p.val)}" spellcheck="false" placeholder="(пусто)">`;
