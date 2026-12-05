@@ -33,6 +33,7 @@ function Copy-Tracked([string]$from, [string]$to) {
     if ($LASTEXITCODE -ne 0) { throw "git ls-files failed for $from" }
     foreach ($f in $files) {
         $rel = $f.Substring($from.Length).TrimStart('/')
+        if ($rel -like "screenshot.*") { continue }   # картинки для README в мод не нужны
         $dst = Join-Path $to $rel
         New-Item -ItemType Directory -Force (Split-Path -Parent $dst) | Out-Null
         Copy-Item -LiteralPath (Join-Path $root $f) -Destination $dst
