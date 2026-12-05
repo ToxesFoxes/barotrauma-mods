@@ -146,7 +146,7 @@ select.sel:focus{border-color:var(--accent)}
 <body>
 <div id="app">
   <div id="top">
-    <span class="logo">UI DEVTOOLS</span><span class="chip" title="Версия редактора">v11</span>
+    <span class="logo">UI DEVTOOLS</span><span class="chip" title="Версия редактора">v12</span>
     <span class="chip"><span class="dot" id="conn"></span><span id="connText">connecting…</span></span>
     <span class="chip" id="screenChip">—</span>
     <div class="sep"></div>
@@ -233,6 +233,8 @@ select.sel:focus{border-color:var(--accent)}
     <div class="k"><span>Режим игры вкл/выкл</span><span>F8</span></div>
     <div class="k"><span>Добавить элемент / удалить</span><span>A / Delete</span></div>
     <div class="k"><span>Отступы и раскладка</span><span>M</span></div>
+    <div class="k"><span>Добавить к выделению</span><span>Shift/Ctrl+клик</span></div>
+    <div class="k"><span>Рамка выделения</span><span>Ctrl+тянуть</span></div>
     <div class="k"><span>Эта подсказка</span><span>? / F1</span></div>
   </div>
 </div></div>
@@ -514,7 +516,25 @@ function renderOverlay(){
     el("rect",{x:hov.x,y:hov.y,width:hov.w,height:hov.h,fill:"rgba(13,153,255,.08)",stroke:"var(--hover)","stroke-width":1.5*k}, ov);
     if (!S.alt) tag(hov.x, hov.y - 4*k, label(hov) + `  ${hov.w}×${hov.h}`, "#0d99ff", k, "above");
   }
-  const r = dr || (sel ? {x:sel.x,y:sel.y,w:sel.w,h:sel.h} : null);
+  // остальные выделенные и общая рамка группы
+  const grp = S.drag && S.drag.group && S.drag.moved ? S.drag : null;
+  const gdx = grp ? grp.rect.x-grp.r0.x : 0, gdy = grp ? grp.rect.y-grp.r0.y : 0;
+  for (const id of S.multi){
+    const n=S.byId.get(id); if (!n) continue;
+    const off = grp && grp.group.includes(n) ? [gdx,gdy] : [0,0];
+    el("rect",{x:n.x+off[0],y:n.y+off[1],width:n.w,height:n.h,fill:"rgba(255,154,46,.06)",stroke:"var(--sel)","stroke-width":1.2*k}, ov);
+  }
+  if (S.multi.size){
+    const all=selectedIds().map(i=>S.byId.get(i)); const b=bboxOf(all);
+    const bb = grp ? {x:b.x+gdx, y:b.y+gdy, w:b.w, h:b.h} : b;
+    el("rect",{x:bb.x,y:bb.y,width:bb.w,height:bb.h,fill:"none",stroke:"var(--sel)","stroke-width":k,"stroke-dasharray":`${5*k} ${3*k}`}, ov);
+    tag(bb.x + bb.w/2, bb.y + bb.h + 6*k, `${all.length} эл. · ${Math.round(bb.w)} × ${Math.round(bb.h)}`, "#ff9a2e", k, "below-center");
+    if (grp) tag(bb.x, bb.y - 4*k, `${gdx>=0?"+":""}${gdx}, ${gdy>=0?"+":""}${gdy}`, "#ff9a2e", k, "above");
+  }
+  if (S.drag && S.drag.kind==="marquee" && S.drag.moved){
+    const m=S.drag.rect; el("rect",{x:m.x,y:m.y,width:m.w,height:m.h,fill:"rgba(13,153,255,.1)",stroke:"#0d99ff","stroke-width":k}, ov);
+  }
+  const r = grp ? {x:sel.x+gdx, y:sel.y+gdy, w:sel.w, h:sel.h} : dr && S.drag.kind!=="marquee" ? dr : (sel ? {x:sel.x,y:sel.y,w:sel.w,h:sel.h} : null);
   if (r){
     el("rect",{x:r.x,y:r.y,width:r.w,height:r.h,fill:"none",stroke:"var(--sel)","stroke-width":1.5*k}, ov);
     const hs=7*k;
@@ -639,7 +659,7 @@ function renderLayers(){
     if (match && !match.has(n.i)) return;
     count++;
     const row=document.createElement("div");
-    row.className="row"+(n.i===S.sel?" sel":"")+(n.hidden?" hid":"");
+    row.className="row"+(isSelected(n.i)?" sel":"")+(n.hidden?" hid":"");
     row.style.paddingLeft=(4+n.depth*12)+"px"; row.dataset.id=n.i;
     const kids=n.c||[]; const open=isOpen(n);
     const [cls, glyph]=iconOf(n.t);
@@ -668,7 +688,7 @@ layersEl.addEventListener("click", e=>{
   if (pin && n){ e.stopPropagation(); if (S.pins.has(n.i)) S.pins.delete(n.i); else S.pins.add(n.i); renderLayers(); renderOverlay(); return; }
   const eye = e.target.closest("[data-eye]");
   if (eye && n){ e.stopPropagation(); toggleVisible(n); return; }
-  select(id);
+  if (e.shiftKey || e.ctrlKey || e.metaKey) toggleSel(id); else select(id);
 });
 const EYE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
 const EYE_OFF = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18M10.6 5.1A10.9 10.9 0 0 1 12 5c7 0 11 7 11 7a18 18 0 0 1-3.2 4M6.6 6.6C3.4 8.6 1 12 1 12s4 7 11 7a10.6 10.6 0 0 0 5.4-1.6"/></svg>`;
@@ -687,7 +707,57 @@ function setHover(id){
 }
 
 // ============================================================ выбор и свойства
+// ---------------- множественное выделение: S.sel - основной (его свойства справа), S.multi - остальные
+S.multi = new Set();
+function selectedIds(){ return [S.sel, ...S.multi].filter(id=>id && S.byId.has(id)); }
+function isSelected(id){ return id===S.sel || S.multi.has(id); }
+/** Shift/Ctrl+клик: добавить к выделению или убрать из него. */
+function toggleSel(id){
+  if (!id) return;
+  if (!S.sel){ select(id); return; }
+  if (id===S.sel){                                // сняли основной - основным станет следующий
+    const next=[...S.multi][0]; if (next===undefined) return;
+    S.multi.delete(next); select(next, {keepMulti:true}); return;
+  }
+  if (S.multi.has(id)){ S.multi.delete(id); renderLayers(); renderOverlay(); renderProps(); return; }
+  S.multi.add(S.sel); S.multi.delete(id); select(id, {keepMulti:true});
+}
+/** Из выделенных - те, что можно двигать: не в раскладке и без выделенного предка (иначе сдвинется дважды). */
+function movableSelection(){
+  const ids=new Set(selectedIds());
+  return selectedIds().map(id=>S.byId.get(id)).filter(n=>n && !n.lg && !ancestors(n).some(a=>ids.has(a.i)));
+}
+function bboxOf(nodes){
+  const x0=Math.min(...nodes.map(n=>n.x)), y0=Math.min(...nodes.map(n=>n.y));
+  const x1=Math.max(...nodes.map(n=>n.x+n.w)), y1=Math.max(...nodes.map(n=>n.y+n.h));
+  return {x:x0, y:y0, w:x1-x0, h:y1-y0};
+}
+/**
+ * Сдвиг нескольких элементов одним шагом отмены: свойства «до» берём у каждого,
+ * ставим новый прямоугольник и складываем изменения в одну запись истории.
+ */
+async function moveGroup(nodes, dx, dy){
+  commitChain = commitChain.then(async()=>{
+    const op={kind:"group", items:[], t:Date.now()};
+    for (const n of nodes){
+      try{
+        const before = await api.props(n.i); const bm={}; for (const p of before.props) bm[p.n]=p.val;
+        const p = await api.rect(n.i, {x:n.x+dx, y:n.y+dy, w:n.w, h:n.h});
+        const ch = diff(bm, p); if (ch.length) op.items.push({id:n.i, changes:ch});
+        n.x+=dx; n.y+=dy; n.e=true;
+        if (n.i===S.sel){ S.props=p; }
+      }catch(e){ status(e.message, true); }
+    }
+    if (op.items.length){ S.undo.push(op); S.redo=[]; updUndo(); status(`Сдвинуто элементов: ${op.items.length} (${dx}, ${dy})`); }
+    if (S.props) renderPropsKeepFocus();
+    renderOverlay(); S.v=-1; shotSoon();
+  });
+  return commitChain;
+}
+
 async function select(id, opt={}){
+  if (!opt.keepMulti) S.multi.clear();
+  S.multi.delete(id);
   S.sel=id; S.scrollToSel=true;
   renderLayers(); renderOverlay();
   $("bRevert").disabled = !id; $("bAdd").disabled = !id; $("bDel").disabled = true;
@@ -707,7 +777,7 @@ function renderProps(){
   const P=S.props;
   if (!P){ propsEl.innerHTML = `<div class="sec"><div class="title" style="color:var(--dim)">Ничего не выбрано</div><div class="warn" style="color:var(--dim)">Кликните элемент на холсте или в слоях.<br>В игре: F12 → клик тоже выбирает здесь.</div></div>` + editsSection(); loadEdits(); return; }
   const [x,y,w,h]=P.rect;
-  let html = `<div class="sec"><div class="title">${esc(P.label)}</div><div class="path" title="Скопировать путь">${esc(P.path)}</div>`+
+  let html = `<div class="sec">${S.multi.size ? `<div class="warn" style="color:var(--sel);margin:0 0 6px">Выделено: ${selectedIds().length} эл. — свойства основного; тащите любой из выделенных или жмите стрелки, чтобы сдвинуть всех. Esc — оставить один</div>` : ""}<div class="title">${esc(P.label)}</div><div class="path" title="Скопировать путь">${esc(P.path)}</div>`+
     (P.inLayout?`<div class="warn">Внутри GUILayoutGroup: положение задаёт раскладка, двигать можно только размер.</div>`:"")+`</div>`;
   html += `<div class="sec"><h4>Положение и размер <span class="muted">px экрана</span></h4><div class="grid2">`+
     numBox("X", x, "rect:x", 1, true)+numBox("Y", y, "rect:y", 1, true)+numBox("W", w, "rect:w", 1, true)+numBox("H", h, "rect:h", 1, true)+`</div></div>`;
@@ -938,6 +1008,14 @@ function renderPropsKeepFocus(){
 async function undoRedo(isRedo){
   const from = isRedo ? S.redo : S.undo, to = isRedo ? S.undo : S.redo;
   const op = from.pop(); if(!op) return; updUndo();
+  if (op.kind==="group"){                       // групповой сдвиг: откатываем каждый элемент
+    try{
+      for (const it of op.items) for (const c of (isRedo ? it.changes : [...it.changes].reverse())) await api.set(it.id, c.prop, isRedo ? c.after : c.before);
+      to.push(op); updUndo(); S.v=-1; await refreshProps(); shotSoon();
+      status((isRedo ? "Повтор" : "Отмена") + `: сдвиг ${op.items.length} эл.`);
+    }catch(e){ status(e.message, true); }
+    return;
+  }
   if (op.kind==="add"){                         // добавление: отмена удаляет, повтор создаёт заново
     try{
       if (!isRedo){ op.type = op.type || (S.byId.get(op.id)||{}).t; await api.remove(op.id); if (S.sel===op.id) await select(op.parent); }
@@ -1014,15 +1092,24 @@ stage.addEventListener("mousedown", e=>{
   if (e.button!==0) return;
   e.preventDefault();   // иначе браузер начинает тащить картинку снимка и съедает mouseup
   const h=handleAt(p), n=S.byId.get(S.sel);
-  if (h && n){ S.drag={kind:"resize", h, id:n.i, p0:p, r0:{x:n.x,y:n.y,w:n.w,h:n.h}, rect:{x:n.x,y:n.y,w:n.w,h:n.h}, moved:false}; return; }
+  if (h && n && !S.multi.size){ S.drag={kind:"resize", h, id:n.i, p0:p, r0:{x:n.x,y:n.y,w:n.w,h:n.h}, rect:{x:n.x,y:n.y,w:n.w,h:n.h}, moved:false}; return; }
   const hits=hitAll(p.x,p.y);
   const top = hits[0];
-  if (!top){ select(0); return; }
-  // как в Figma: нажали внутри выбранного - перетаскивание двигает выбранный,
-  // а клик без движения выбирает верхний элемент под курсором (обычно ребёнка)
-  const target = (n && hits.includes(n)) ? n : top;
-  if (target.i!==S.sel) select(target.i);
-  S.drag={kind:"move", id:target.i, clickId: top.i, p0:p, r0:{x:target.x,y:target.y,w:target.w,h:target.h}, rect:{x:target.x,y:target.y,w:target.w,h:target.h}, moved:false, layout: !!target.lg};
+  const hitSel = hits.find(x=>isSelected(x.i));      // нажали внутри уже выделенного?
+  // Ctrl/Cmd вне выделенного: рамка выделения (клик без движения - добавить/убрать элемент)
+  if ((e.ctrlKey || e.metaKey) && !hitSel){
+    S.drag={kind:"marquee", p0:p, rect:{x:p.x,y:p.y,w:0,h:0}, moved:false, clickId: top ? top.i : 0, additive: e.shiftKey};
+    return;
+  }
+  if (!top){ if (!e.shiftKey) select(0); return; }
+  // как в Figma: нажали внутри выбранного - перетаскивание двигает выбранный (или всю группу),
+  // а клик без движения выбирает верхний элемент под курсором (с Shift/Ctrl - добавляет к выделению)
+  const target = hitSel || top;
+  if (!isSelected(target.i) && !e.shiftKey) select(target.i);
+  const group = S.multi.size && isSelected(target.i) ? movableSelection() : null;
+  const box = group && group.length ? bboxOf(group) : {x:target.x,y:target.y,w:target.w,h:target.h};
+  S.drag={kind:"move", id:target.i, clickId: top.i, toggle: e.shiftKey || e.ctrlKey || e.metaKey, toggleId: hitSel ? hitSel.i : top.i, p0:p, r0:{...box}, rect:{...box}, moved:false,
+          layout: !group && !!target.lg, group: group && group.length ? group : null};
 });
 window.addEventListener("mousemove", e=>{
   if (S.play && !(S.drag && S.drag.kind==="pan")){
@@ -1041,7 +1128,12 @@ window.addEventListener("mousemove", e=>{
     const dx=p.x-d.p0.x, dy=p.y-d.p0.y;
     if (!d.moved && Math.abs(dx)*S.zoom<3 && Math.abs(dy)*S.zoom<3) return;
     d.moved=true;
+    if (d.kind==="marquee"){
+      d.rect={x:Math.min(d.p0.x,p.x), y:Math.min(d.p0.y,p.y), w:Math.abs(dx), h:Math.abs(dy)};
+      renderOverlay(); return;
+    }
     if (d.kind==="move"){
+      if (d.toggle && !isSelected(d.id)){ d.moved=false; return; }   // Shift по невыделенному - только клик
       if (d.layout){ status("Элемент внутри раскладки (GUILayoutGroup) — двигать нельзя, только менять размер", true); return; }
       let ax=dx, ay=dy; if (e.shiftKey){ if (Math.abs(dx)>Math.abs(dy)) ay=0; else ax=0; }
       d.rect={...d.r0, x:Math.round(d.r0.x+ax), y:Math.round(d.r0.y+ay)};
@@ -1069,12 +1161,34 @@ window.addEventListener("pointerup", ()=>endDrag());
 function endDrag(){
   const d=S.drag; if(!d) return; S.drag=null; stage.classList.remove("panning");
   if (d.kind==="pan") return;
+  if (d.kind==="marquee"){
+    if (!d.moved){ if (d.clickId) toggleSel(d.clickId); renderOverlay(); return; }
+    selectInRect(d.rect, d.additive); return;
+  }
+  if (d.kind==="move" && !d.moved && d.toggle){ toggleSel(d.toggleId); renderOverlay(); return; }
   if (d.kind==="move" && !d.moved && d.clickId && d.clickId!==S.sel){ select(d.clickId); renderOverlay(); return; }
+  if (d.kind==="move" && d.moved && d.group){
+    moveGroup(d.group, d.rect.x-d.r0.x, d.rect.y-d.r0.y);
+    d.guides=null; renderOverlay(); return;
+  }
   if (d.moved &&!(d.kind==="move" && d.layout)){
     const n=S.byId.get(d.id); if (n){ n.x=d.rect.x; n.y=d.rect.y; n.w=d.rect.w; n.h=d.rect.h; }
     doRect(d.id, d.rect);
   }
   d.guides=null; renderOverlay();
+}
+/** Рамка выделения: элементы целиком внутри, верхние из вложенных, без полноэкранных контейнеров. */
+function selectInRect(m, additive){
+  const inside = n => !n.hidden && n.w>0 && n.h>0 && n.w*n.h < 0.9*S.W*S.H &&
+    n.x>=m.x && n.y>=m.y && n.x+n.w<=m.x+m.w && n.y+n.h<=m.y+m.h;
+  const found = S.flat.filter(inside);
+  const set = new Set(found.map(n=>n.i));
+  const picked = found.filter(n=>!ancestors(n).some(a=>set.has(a.i)));
+  if (!picked.length){ if (!additive) select(0); status("В рамку не попал ни один элемент целиком"); return; }
+  if (!additive || !S.sel){ select(picked[0].i); picked.slice(1).forEach(n=>S.multi.add(n.i)); }
+  else picked.forEach(n=>{ if (n.i!==S.sel) S.multi.add(n.i); });
+  renderLayers(); renderOverlay(); renderProps();
+  status(`Выделено элементов: ${selectedIds().length}`);
 }
 stage.addEventListener("dragstart", e=>e.preventDefault());
 stage.addEventListener("mouseleave", ()=>{ if(!S.drag) setHover(0); $("swCur").classList.remove("in"); });
@@ -1103,7 +1217,7 @@ stage.addEventListener("dblclick", e=>{ const p=toWorld(e); const hits=hitAll(p.
 function snapRect(d, mode){
   const n=S.byId.get(d.id); d.guides=[]; if(!n) return;
   const tol=6/S.zoom, r=d.rect;
-  const others=[]; if (n.parent){ others.push(n.parent); (n.parent.c||[]).forEach(s=>{ if(s!==n && !s.hidden) others.push(s); }); }
+  const others=[]; if (n.parent){ others.push(n.parent); (n.parent.c||[]).forEach(s=>{ if(s!==n && !s.hidden && !(d.group && d.group.includes(s))) others.push(s); }); }
   const xs=[], ys=[];
   for (const o of others){ xs.push(o.x, o.x+o.w/2, o.x+o.w); ys.push(o.y, o.y+o.h/2, o.y+o.h); }
   const best=(vals, targets)=>{ let b=null; for (const v of vals) for (const t of targets){ const dd=t-v.v; if (Math.abs(dd)<=tol && (!b||Math.abs(dd)<Math.abs(b.d))) b={d:dd,t,k:v.k}; } return b; };
@@ -1158,11 +1272,17 @@ document.addEventListener("keydown", e=>{
   if (e.key==="b"||e.key==="B"||e.key==="и"||e.key==="И"){ toggleBoxes(); return; }
   if (e.key==="m"||e.key==="M"||e.key==="ь"||e.key==="Ь"){ toggleBoxm(); return; }
   const n=S.byId.get(S.sel);
+  if (e.key==="Escape" && S.multi.size){ S.multi.clear(); renderLayers(); renderOverlay(); renderProps(); status("Выделение сброшено до одного элемента"); return; }
   if (e.key==="Escape"){ if (n && n.parent) select(n.parent.i); else select(0); return; }
   if (e.key==="Delete"){ removeSelected(); return; }
   if ((e.key==="a"||e.key==="A"||e.key==="ф"||e.key==="Ф") && !e.ctrlKey){ showAddMenu($("bAdd")); return; }
   if (e.key==="Enter" && n && n.c && n.c.length){ const k=n.c.find(c=>!c.hidden)||n.c[0]; select(k.i); return; }
   if (e.key==="Tab" && n && n.parent){ e.preventDefault(); const sib=n.parent.c; const i=sib.indexOf(n); select(sib[(i+(e.shiftKey?-1:1)+sib.length)%sib.length].i); return; }
+  if (n && S.multi.size && e.key.startsWith("Arrow")){   // стрелки двигают всю группу
+    e.preventDefault(); const st=e.shiftKey?10:1; const g=movableSelection(); if (!g.length){ status("Выделенные элементы внутри раскладок — сдвигать нельзя", true); return; }
+    const dx = e.key==="ArrowLeft"?-st : e.key==="ArrowRight"?st : 0, dy = e.key==="ArrowUp"?-st : e.key==="ArrowDown"?st : 0;
+    moveGroup(g, dx, dy); renderOverlay(); return;
+  }
   if (n && e.key.startsWith("Arrow")){
     e.preventDefault(); if (n.lg){ status("Внутри раскладки — сдвигать нельзя", true); return; }
     const st=e.shiftKey?10:1; const r={x:n.x,y:n.y,w:n.w,h:n.h};
