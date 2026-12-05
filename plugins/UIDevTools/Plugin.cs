@@ -25,6 +25,7 @@ public sealed class Plugin : IBarotraumaPlugin
         string? dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
         Store.FilePath = string.IsNullOrEmpty(dir) ? null : Path.Combine(dir, "edits.json");
         Store.Load();
+        Lang.Load(dir);
 
         harmony = new Harmony(HarmonyId);
         var update = AccessTools.Method(typeof(GUI), nameof(GUI.Update));

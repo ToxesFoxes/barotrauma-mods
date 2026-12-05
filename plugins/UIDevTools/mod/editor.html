@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -146,41 +146,42 @@ select.sel:focus{border-color:var(--accent)}
 <body>
 <div id="app">
   <div id="top">
-    <span class="logo">UI DEVTOOLS</span><span class="chip" title="Версия редактора">v12</span>
+    <span class="logo">UI DEVTOOLS</span><span class="chip" title="Editor version">v13</span>
     <span class="chip"><span class="dot" id="conn"></span><span id="connText">connecting…</span></span>
     <span class="chip" id="screenChip">—</span>
     <div class="sep"></div>
-    <button class="tb" id="bUndo" title="Отменить (Ctrl+Z)" disabled>↶ Undo</button>
-    <button class="tb" id="bRedo" title="Повторить (Ctrl+Shift+Z / Ctrl+Y)" disabled>↷ Redo</button>
+    <button class="tb" id="bUndo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
+    <button class="tb" id="bRedo" title="Redo (Ctrl+Shift+Z / Ctrl+Y)" disabled>↷ Redo</button>
     <div class="sep"></div>
-    <button class="tb play" id="bPlay" title="Режим игры: клики, колесо и клавиши на холсте уходят в игру (F8)">▶ Играть</button>
+    <button class="tb play" id="bPlay" title="Play mode: clicks, wheel and keys on the canvas go to the game (F8)">▶ Play</button>
     <div class="sep"></div>
-    <div class="seg" title="Откуда брать картинку игры">
-      <button class="tb" id="srcWindow" title="Захват окна игры браузером: 60 fps, полное разрешение, без нагрузки на игру. Браузер попросит выбрать окно Barotrauma">▣ Окно</button>
-      <button class="tb" id="srcStream" title="Поток кадров из игры (WebSocket, меняющиеся плитки): ~30 fps, половинное разрешение">≋ Поток</button>
-      <button class="tb" id="srcShot" title="Разовые снимки PNG: точно, но редко">◫ Снимок</button>
+    <div class="seg" title="Where the game picture comes from">
+      <button class="tb" id="srcWindow" title="The browser captures the game window: 60 fps, full resolution, no load on the game. The browser will ask you to pick the Barotrauma window">▣ Window</button>
+      <button class="tb" id="srcStream" title="Frame stream from the game (WebSocket, changed tiles only): ~30 fps, half resolution">≋ Stream</button>
+      <button class="tb" id="srcShot" title="One-off PNG snapshots: exact but rare">◫ Snapshot</button>
     </div>
-    <span class="chip" id="fpsChip" title="Кадров в секунду на холсте">— fps</span>
-    <button class="tb" id="bBoxm" title="Отступы и раскладка выбранного: padding, сдвиг от якоря, промежутки flex (M)">⊡ Отступы</button>
-    <button class="tb" id="bLive" title="Обновлять снимок автоматически (только для «Снимок»)">● Live</button>
-    <button class="tb" id="bShot" title="Обновить снимок сейчас (R)">⟳</button>
-    <button class="tb" id="bBoxes" title="Показывать рамки всех элементов (B)">▢ Рамки</button>
+    <span class="chip" id="fpsChip" title="Frames per second on the canvas">— fps</span>
+    <button class="tb" id="bBoxm" title="Spacing and layout of the selection: padding, offset from anchor, flex gaps (M)">⊡ Spacing</button>
+    <button class="tb" id="bLive" title="Refresh the snapshot automatically (Snapshot source only)">● Live</button>
+    <button class="tb" id="bShot" title="Refresh the snapshot now (R)">⟳</button>
+    <button class="tb" id="bBoxes" title="Show outlines of all elements (B)">▢ Outlines</button>
     <div class="grow"></div>
-    <select id="zoomSel" title="Масштаб: Ctrl+колесо, Shift+1 - вписать, Shift+0 - 100%">
-      <option value="fit">Вписать</option><option value="0.25">25%</option><option value="0.5">50%</option>
+    <select id="zoomSel" title="Zoom: Ctrl+wheel, Shift+1 - fit, Shift+0 - 100%">
+      <option value="fit">Fit</option><option value="0.25">25%</option><option value="0.5">50%</option>
       <option value="1">100%</option><option value="2">200%</option><option value="4">400%</option>
     </select>
     <div class="sep"></div>
-    <button class="tb" id="bAdd" title="Добавить дочерний элемент к выбранному (A)" disabled>＋ Добавить</button>
-    <button class="tb" id="bDel" title="Удалить добавленный элемент (Delete)" disabled>Удалить</button>
-    <button class="tb" id="bRevert" title="Вернуть исходные значения выбранного элемента" disabled>Revert</button>
-    <button class="tb primary" id="bExport" title="Записать правки в edits.json (Ctrl+S)">Export</button>
-    <button class="tb" id="bHelp" title="Горячие клавиши (?)">?</button>
+    <button class="tb" id="bAdd" title="Add a child element to the selection (A)" disabled>＋ Add</button>
+    <button class="tb" id="bDel" title="Delete an added element (Delete)" disabled>Delete</button>
+    <button class="tb" id="bRevert" title="Restore the original values of the selected element" disabled>Revert</button>
+    <button class="tb primary" id="bExport" title="Write edits to edits.json (Ctrl+S)">Export</button>
+    <button class="tb" id="bHelp" title="Keyboard shortcuts (?)">?</button>
+    <button class="tb" id="bLang" title="Language: English / Russian">EN</button>
   </div>
 
   <div class="side" id="left">
-    <div class="ph">Слои <span class="muted" id="layerCount"></span></div>
-    <input id="search" placeholder="Поиск: тип, UserData, текст" spellcheck="false">
+    <div class="ph"><span>Layers</span> <span class="muted" id="layerCount"></span></div>
+    <input id="search" placeholder="Search: type, UserData, text" spellcheck="false">
     <div id="layers"></div>
   </div>
 
@@ -193,7 +194,7 @@ select.sel:focus{border-color:var(--accent)}
     </div>
     <div id="hint"></div>
     <div id="swCur"></div>
-    <div id="playBadge">▶ Режим игры — клики и клавиши идут в игру · F8 выход · СКМ панорама</div>
+    <div id="playBadge">▶ Play mode — clicks and keys go to the game · F8 to exit · MMB to pan</div>
   </div>
 
   <div class="side" id="right">
@@ -201,46 +202,244 @@ select.sel:focus{border-color:var(--accent)}
   </div>
 
   <div id="status">
-    <span id="stMsg">Готово</span>
+    <span id="stMsg">Ready</span>
     <span class="grow"></span>
     <span id="stCursor"></span>
-    <span><span class="kbd">Клик</span> выбрать · <span class="kbd">ПКМ</span> все слои под курсором · <span class="kbd">Esc</span> родитель · <span class="kbd">Enter</span> ребёнок · <span class="kbd">Alt</span> расстояния · <span class="kbd">Space</span>/<span class="kbd">СКМ</span> панорама · <span class="kbd">←↑→↓</span> сдвиг</span>
+    <span><span class="kbd">Click</span> <span>select</span> · <span class="kbd">RMB</span> <span>all layers under cursor</span> · <span class="kbd">Esc</span> <span>parent</span> · <span class="kbd">Enter</span> <span>child</span> · <span class="kbd">Alt</span> <span>distances</span> · <span class="kbd">Space</span>/<span class="kbd">MMB</span> <span>pan</span> · <span class="kbd">←↑→↓</span> <span>nudge</span></span>
   </div>
 </div>
 <div id="ctx"></div>
 <div id="help"><div class="box">
-  <h3>Горячие клавиши</h3>
+  <h3>Keyboard shortcuts</h3>
   <div class="cols">
-    <div class="k"><span>Выбрать</span><span>клик</span></div>
-    <div class="k"><span>Все слои под курсором</span><span>ПКМ</span></div>
-    <div class="k"><span>Глубже по стопке</span><span>двойной клик</span></div>
-    <div class="k"><span>Родитель / ребёнок</span><span>Esc / Enter</span></div>
-    <div class="k"><span>Соседний элемент</span><span>Tab / Shift+Tab</span></div>
-    <div class="k"><span>Сдвиг на 1 / 10 px</span><span>стрелки / Shift</span></div>
-    <div class="k"><span>Тащить без привязки</span><span>Ctrl</span></div>
-    <div class="k"><span>Ось / пропорции</span><span>Shift</span></div>
-    <div class="k"><span>Расстояния</span><span>Alt (держать)</span></div>
-    <div class="k"><span>Рамки всех элементов</span><span>B</span></div>
-    <div class="k"><span>Панорама</span><span>Space+мышь, СКМ</span></div>
-    <div class="k"><span>Масштаб</span><span>Ctrl+колесо</span></div>
-    <div class="k"><span>Вписать / 100% / к выбранному</span><span>Shift+1 / 0 / 2</span></div>
-    <div class="k"><span>Обновить снимок</span><span>R</span></div>
-    <div class="k"><span>Отменить / повторить</span><span>Ctrl+Z / Ctrl+Shift+Z</span></div>
-    <div class="k"><span>Экспорт в edits.json</span><span>Ctrl+S</span></div>
-    <div class="k"><span>Число: шаг</span><span>↑↓, Alt+колесо</span></div>
-    <div class="k"><span>Число: шаг ×10 / ×0.1</span><span>Shift / Ctrl</span></div>
-    <div class="k"><span>Число: протянуть</span><span>тащить букву слева</span></div>
-    <div class="k"><span>Режим игры вкл/выкл</span><span>F8</span></div>
-    <div class="k"><span>Добавить элемент / удалить</span><span>A / Delete</span></div>
-    <div class="k"><span>Отступы и раскладка</span><span>M</span></div>
-    <div class="k"><span>Добавить к выделению</span><span>Shift/Ctrl+клик</span></div>
-    <div class="k"><span>Рамка выделения</span><span>Ctrl+тянуть</span></div>
-    <div class="k"><span>Эта подсказка</span><span>? / F1</span></div>
+    <div class="k"><span>Select</span><span>click</span></div>
+    <div class="k"><span>All layers under the cursor</span><span>RMB</span></div>
+    <div class="k"><span>Deeper in the stack</span><span>double-click</span></div>
+    <div class="k"><span>Parent / child</span><span>Esc / Enter</span></div>
+    <div class="k"><span>Sibling</span><span>Tab / Shift+Tab</span></div>
+    <div class="k"><span>Nudge 1 / 10 px</span><span>arrows / Shift</span></div>
+    <div class="k"><span>Drag without snapping</span><span>Ctrl</span></div>
+    <div class="k"><span>Axis / proportions</span><span>Shift</span></div>
+    <div class="k"><span>Distances</span><span>Alt (hold)</span></div>
+    <div class="k"><span>Outlines of all elements</span><span>B</span></div>
+    <div class="k"><span>Pan</span><span>Space+mouse, MMB</span></div>
+    <div class="k"><span>Zoom</span><span>Ctrl+wheel</span></div>
+    <div class="k"><span>Fit / 100% / to selection</span><span>Shift+1 / 0 / 2</span></div>
+    <div class="k"><span>Refresh snapshot</span><span>R</span></div>
+    <div class="k"><span>Undo / redo</span><span>Ctrl+Z / Ctrl+Shift+Z</span></div>
+    <div class="k"><span>Export to edits.json</span><span>Ctrl+S</span></div>
+    <div class="k"><span>Number: step</span><span>↑↓, Alt+wheel</span></div>
+    <div class="k"><span>Number: step ×10 / ×0.1</span><span>Shift / Ctrl</span></div>
+    <div class="k"><span>Number: scrub</span><span>drag the letter on the left</span></div>
+    <div class="k"><span>Play mode on/off</span><span>F8</span></div>
+    <div class="k"><span>Add element / delete</span><span>A / Delete</span></div>
+    <div class="k"><span>Spacing and layout</span><span>M</span></div>
+    <div class="k"><span>Add to selection</span><span>Shift/Ctrl+click</span></div>
+    <div class="k"><span>Selection box</span><span>Ctrl+drag</span></div>
+    <div class="k"><span>This help</span><span>? / F1</span></div>
   </div>
 </div></div>
 
 <script>
 "use strict";
+// ============================================================ языки: английский в коде, русский - словарь
+const RU = {"title=\"Editor version\"":"title=\"Версия редактора\"",
+  "Editor version":"Версия редактора",
+  "title=\"Undo (Ctrl+Z)\"":"title=\"Отменить (Ctrl+Z)\"",
+  "Undo (Ctrl+Z)":"Отменить (Ctrl+Z)",
+  "title=\"Redo (Ctrl+Shift+Z / Ctrl+Y)\"":"title=\"Повторить (Ctrl+Shift+Z / Ctrl+Y)\"",
+  "Redo (Ctrl+Shift+Z / Ctrl+Y)":"Повторить (Ctrl+Shift+Z / Ctrl+Y)",
+  "Play mode: clicks, wheel and keys on the canvas go to the game (F8)":"Режим игры: клики, колесо и клавиши на холсте уходят в игру (F8)",
+  "▶ Play":"▶ Играть",
+  "Where the game picture comes from":"Откуда брать картинку игры",
+  "The browser captures the game window: 60 fps, full resolution, no load on the game. The browser will ask you to pick the Barotrauma window":"Захват окна игры браузером: 60 fps, полное разрешение, без нагрузки на игру. Браузер попросит выбрать окно Barotrauma",
+  "▣ Window":"▣ Окно",
+  "Frame stream from the game (WebSocket, changed tiles only): ~30 fps, half resolution":"Поток кадров из игры (WebSocket, меняющиеся плитки): ~30 fps, половинное разрешение",
+  "≋ Stream":"≋ Поток",
+  "One-off PNG snapshots: exact but rare":"Разовые снимки PNG: точно, но редко",
+  "◫ Snapshot":"◫ Снимок",
+  "title=\"Frames per second on the canvas\"":"title=\"Кадров в секунду на холсте\"",
+  "Frames per second on the canvas":"Кадров в секунду на холсте",
+  "Spacing and layout of the selection: padding, offset from anchor, flex gaps (M)":"Отступы и раскладка выбранного: padding, сдвиг от якоря, промежутки flex (M)",
+  "⊡ Spacing":"⊡ Отступы",
+  "Refresh the snapshot automatically (Snapshot source only)":"Обновлять снимок автоматически (только для «Снимок»)",
+  "Refresh the snapshot now (R)":"Обновить снимок сейчас (R)",
+  "Show outlines of all elements (B)":"Показывать рамки всех элементов (B)",
+  "▢ Outlines":"▢ Рамки",
+  "Zoom: Ctrl+wheel, Shift+1 - fit, Shift+0 - 100%":"Масштаб: Ctrl+колесо, Shift+1 - вписать, Shift+0 - 100%",
+  "Fit":"Вписать",
+  "Add a child element to the selection (A)":"Добавить дочерний элемент к выбранному (A)",
+  "＋ Add":"＋ Добавить",
+  "Delete an added element (Delete)":"Удалить добавленный элемент (Delete)",
+  "Delete":"Удалить",
+  "Restore the original values of the selected element":"Вернуть исходные значения выбранного элемента",
+  "Write edits to edits.json (Ctrl+S)":"Записать правки в edits.json (Ctrl+S)",
+  "Keyboard shortcuts (?)":"Горячие клавиши (?)",
+  "Layers":"Слои",
+  "Search: type, UserData, text":"Поиск: тип, UserData, текст",
+  "▶ Play mode — clicks and keys go to the game · F8 to exit · MMB to pan":"▶ Режим игры — клики и клавиши идут в игру · F8 выход · СКМ панорама",
+  "Ready":"Готово",
+  "Click":"Клик",
+  "select":"выбрать",
+  "RMB":"ПКМ",
+  "all layers under cursor":"все слои под курсором",
+  "parent":"родитель",
+  "child":"ребёнок",
+  "distances":"расстояния",
+  "MMB":"СКМ",
+  "pan":"панорама",
+  "nudge":"сдвиг",
+  "Keyboard shortcuts":"Горячие клавиши",
+  "Select":"Выбрать",
+  "click":"клик",
+  "All layers under the cursor":"Все слои под курсором",
+  "Deeper in the stack":"Глубже по стопке",
+  "double-click":"двойной клик",
+  "Parent / child":"Родитель / ребёнок",
+  "Sibling":"Соседний элемент",
+  "Nudge 1 / 10 px":"Сдвиг на 1 / 10 px",
+  "arrows / Shift":"стрелки / Shift",
+  "Drag without snapping":"Тащить без привязки",
+  "Axis / proportions":"Ось / пропорции",
+  "Distances":"Расстояния",
+  "Alt (hold)":"Alt (держать)",
+  "Outlines of all elements":"Рамки всех элементов",
+  "Pan":"Панорама",
+  "Space+mouse, MMB":"Space+мышь, СКМ",
+  "Zoom":"Масштаб",
+  "Ctrl+wheel":"Ctrl+колесо",
+  "Fit / 100% / to selection":"Вписать / 100% / к выбранному",
+  "Refresh snapshot":"Обновить снимок",
+  "Undo / redo":"Отменить / повторить",
+  "Export to edits.json":"Экспорт в edits.json",
+  "Number: step":"Число: шаг",
+  "↑↓, Alt+wheel":"↑↓, Alt+колесо",
+  "Number: step ×10 / ×0.1":"Число: шаг ×10 / ×0.1",
+  "Number: scrub":"Число: протянуть",
+  "drag the letter on the left":"тащить букву слева",
+  "Play mode on/off":"Режим игры вкл/выкл",
+  "Add element / delete":"Добавить элемент / удалить",
+  "Spacing and layout":"Отступы и раскладка",
+  "Add to selection":"Добавить к выделению",
+  "Shift/Ctrl+click":"Shift/Ctrl+клик",
+  "Selection box":"Рамка выделения",
+  "Ctrl+drag":"Ctrl+тянуть",
+  "This help":"Эта подсказка",
+  "edits":"правок",
+  "game":"игра",
+  "no connection":"нет связи",
+  "No connection to the game: {0} — is the game running with the UI DevTools mod?":"Нет связи с игрой: {0} — запущена ли игра с модом UI DevTools?",
+  "No connection to the game":"Нет связи с игрой",
+  "Start Barotrauma with the UI DevTools mod":"Запустите Barotrauma с модом UI DevTools",
+  "and open":"и откройте",
+  "Snapshot: {0}":"Снимок: {0}",
+  "Source: game window capture":"Источник: захват окна игры",
+  "Source: frame stream from the game":"Источник: поток кадров из игры",
+  "Source: PNG snapshots":"Источник: снимки PNG",
+  "Window capture is not available in this browser — switching to the stream":"Захват окна недоступен в этом браузере — переключаюсь на поток",
+  "Window capture cancelled — keeping the current source":"Захват окна отменён — остаюсь на текущем источнике",
+  "Window capture stopped — switching to the stream":"Захват окна прекращён — переключаюсь на поток",
+  "Source: window capture. If the picture is offset, a wrong window was picked or it has a frame":"Источник: захват окна. Если картинка сдвинута — окно выбрано не то или у него рамка",
+  "Capture {0}×{1}: cropping the window frame ({2} px on the sides, {3} px on top)":"Захват {0}×{1}: обрезаю рамку окна ({2} px по бокам, {3} px сверху)",
+  "Capture {0}×{1} is smaller than the game {2}×{3} — stretching; outlines are less precise":"Захват {0}×{1} меньше игры {2}×{3} — растягиваю; точность рамок ниже",
+  "The stream needs the game — using snapshots":"Поток недоступен без игры — снимки",
+  "The frame stream is not working — switching to snapshots":"Поток из игры не работает — переключаюсь на снимки",
+  "{0} el.":"{0} эл.",
+  "→ row":"→ строка",
+  "↓ column":"↓ столбец",
+  "offset {0}, {1}":"сдвиг {0}, {1}",
+  "added in the editor":"добавлен в редакторе",
+  "has edits":"есть правки",
+  "Pin the outline on the canvas":"Закрепить рамку на холсте",
+  "Show":"Показать",
+  "Hide":"Скрыть",
+  "Moved {0} element(s) ({1}, {2})":"Сдвинуто элементов: {0} ({1}, {2})",
+  "Nothing selected":"Ничего не выбрано",
+  "Click an element on the canvas or in the layers.":"Кликните элемент на холсте или в слоях.",
+  "In the game: F12 → a click selects here too.":"В игре: F12 → клик тоже выбирает здесь.",
+  "Selected: {0} el. — properties of the primary one; drag any selected element or press arrows to move them all. Esc keeps one":"Выделено: {0} эл. — свойства основного; тащите любой из выделенных или жмите стрелки, чтобы сдвинуть всех. Esc — оставить один",
+  "Copy path":"Скопировать путь",
+  "Inside a GUILayoutGroup: the layout sets the position, only the size can change.":"Внутри GUILayoutGroup: положение задаёт раскладка, двигать можно только размер.",
+  "Position and size":"Положение и размер",
+  "screen px":"px экрана",
+  "Anchor and pivot":"Якорь и опорная точка",
+  "Code for the patch":"Код для патча",
+  "Copy":"Копировать",
+  "Code copied":"Код скопирован",
+  "Could not copy":"Не удалось скопировать",
+  "(empty)":"(пусто)",
+  "Was":"Было",
+  "Restore":"Вернуть",
+  "Anchor (on the parent)":"Anchor (к родителю)",
+  "Pivot (own point)":"Pivot (своя точка)",
+  "Edits":"Правки",
+  "Code of all edits for the patch":"Код всех правок для патча",
+  "Copy all":"Копировать всё",
+  "Code of {0} edit(s) copied":"Код {0} правок скопирован",
+  "the element is not on the current screen":"элемента нет на текущем экране",
+  "Revert this element":"Откатить этот элемент",
+  "None yet. Change values on the right or drag an outline on the canvas.":"Пока нет. Меняйте значения справа или тащите рамку на холсте.",
+  "Original values restored":"Исходные значения возвращены",
+  "Path copied":"Путь скопирован",
+  "Redo: moved {0} el.":"Повтор: сдвиг {0} эл.",
+  "Undo: moved {0} el.":"Отмена: сдвиг {0} эл.",
+  "Redo: element added":"Повтор: элемент добавлен",
+  "Undo: element removed":"Отмена: элемент удалён",
+  "Redo: {0}":"Повтор: {0}",
+  "Undo: {0}":"Отмена: {0}",
+  "Input to the game: {0}":"Ввод в игру: {0}",
+  "Play mode: control the game right on the canvas. F8 — back to editing":"Режим игры: управляйте игрой прямо на холсте. F8 — обратно к редактированию",
+  "Edit mode":"Режим редактирования",
+  "The element is inside a layout (GUILayoutGroup) — it cannot be moved, only resized":"Элемент внутри раскладки (GUILayoutGroup) — двигать нельзя, только менять размер",
+  "No element is fully inside the box":"В рамку не попал ни один элемент целиком",
+  "Selected elements: {0}":"Выделено элементов: {0}",
+  "Layers under the cursor ({0})":"Слои под курсором ({0})",
+  "Selection reduced to one element":"Выделение сброшено до одного элемента",
+  "The selected elements are inside layouts — they cannot be moved":"Выделенные элементы внутри раскладок — сдвигать нельзя",
+  "Inside a layout — cannot be moved":"Внутри раскладки — сдвигать нельзя",
+  "Select a parent first — the new element becomes its child":"Сначала выберите родителя — новый элемент станет его ребёнком",
+  "Add to {0}":"Добавить в {0}",
+  "selection":"выбранный",
+  "Added {0}. Drag it, change its size and text; Delete removes it":"Добавлен {0}. Тащите его, меняйте размер и текст; Delete — удалить",
+  "Only elements added in the editor can be deleted (hide built-in ones with the eye)":"Удалять можно только элементы, добавленные в редакторе (штатные скрывайте глазом)",
+  "Element deleted":"Элемент удалён",
+  "Export: {0} el. → {1}":"Экспорт: {0} эл. → {1}",
+  "Export: {0}":"Экспорт: {0}",
+  "Press «Window» to capture the game window again (the browser will ask for permission)":"Нажмите «Окно», чтобы снова захватить окно игры (браузер спросит разрешение)",
+  "Frame":"Рамка",
+  "Text":"Текст",
+  "Button":"Кнопка",
+  "Layout":"Раскладка",
+  "List":"Список",
+  "Text box":"Поле ввода",
+  "Tick box":"Галка",
+  "Size as a fraction of the parent (1 = full parent width/height). Limited by MinSize/MaxSize.":"Размер в долях родителя (1 = вся ширина/высота родителя). Ограничивается MinSize/MaxSize.",
+  "Offset as a fraction of the parent, directed inward from the anchor.":"Сдвиг в долях родителя, направление - от якоря (Anchor) внутрь.",
+  "Offset in pixels from the anchor, directed inward (reversed for Right/Bottom).":"Сдвиг в пикселях от якоря, направление - от якоря внутрь (для Right/Bottom знак обратный).",
+  "Offset in screen pixels, always right/down, on top of other offsets.":"Сдвиг в пикселях экрана, всегда вправо/вниз, поверх остальных сдвигов.",
+  "Resulting size in pixels before scaling. Changing it changes RelativeSize.":"Итоговый размер в пикселях до масштаба. Меняя его, меняете RelativeSize.",
+  "Minimum size in pixels. If MinSize = MaxSize on an axis, the size on it is fixed.":"Минимальный размер в пикселях. Если MinSize = MaxSize по оси - размер по ней фиксирован.",
+  "Maximum size in pixels (max - unlimited).":"Максимальный размер в пикселях (max - без ограничения).",
+  "Whether the element and its children are shown.":"Показывать ли элемент вместе с детьми.",
+  "Do not take part in the parent GUILayoutGroup — then the position is set manually.":"Не участвовать в раскладке GUILayoutGroup родителя - тогда положение задаётся вручную.",
+  "Background color/opacity of the element (RGBA).":"Цвет/прозрачность фона элемента (RGBA).",
+  "Text font scale (1 = as in the style).":"Масштаб шрифта текста (1 = как в стиле).",
+  "Font from the game styles.":"Шрифт из стилей игры.",
+  "Text alignment inside the block.":"Выравнивание текста внутри блока.",
+  "Text color (RGBA).":"Цвет текста (RGBA).",
+  "Inner text padding: left, top, right, bottom.":"Внутренние отступы текста: слева, сверху, справа, снизу.",
+  "Gap between layout children in pixels.":"Промежуток между детьми раскладки в пикселях.",
+  "Gap between children as a fraction of the layout size.":"Промежуток между детьми в долях размера раскладки.",
+  "Stretch children to fill the whole layout.":"Растягивать детей, чтобы заполнить всю раскладку.",
+  "Lay children out in a row (otherwise in a column).":"Раскладывать детей в строку (иначе - в столбец).",
+  "Gap between list rows in pixels.":"Промежуток между строками списка в пикселях."};
+const LANG_KEY = "uidevtools.lang";
+let LANG = (()=>{ try{ return localStorage.getItem(LANG_KEY) || "en"; }catch(e){ return "en"; } })();
+/** Перевод строки: T("Moved {0} element(s)", n). Английский - ключ, русский берётся из RU. */
+function T(en, ...args){
+  let s = (LANG==="ru" && RU[en]) || en;
+  return args.length ? s.replace(/\{(\d+)\}/g, (m, i)=> args[+i] ?? m) : s;
+}
 // ============================================================ API (реальный или mock)
 const MOCK = !/^https?:$/.test(location.protocol) || new URLSearchParams(location.search).has("mock");
 const api = MOCK ? makeMock() : {
@@ -257,6 +456,7 @@ const api = MOCK ? makeMock() : {
   async kinds(){ return getJson("/api/kinds"); },
   async add(parent, type){ return postJson("/api/add", {parent, type}); },
   async remove(id){ return postJson("/api/remove", {id}); },
+  async lang(l){ return postJson("/api/lang", {lang:l}); },
   async shot(step){ const r = await fetch(`/api/shot?step=${step||1}&t=${Date.now()}`); if(!r.ok) throw new Error(await r.text()); return URL.createObjectURL(await r.blob()); },
   async input(events){ return postJson("/api/input", {events}); }
 };
@@ -324,7 +524,7 @@ async function poll(){
   try{
     const st = await api.state(S.v);
     setConn(true);
-    S.screen=st.screen; $("screenChip").textContent = `${st.screen || "?"} · ${st.w}×${st.h}` + (st.edits ? ` · правок: ${st.edits}` : "");
+    S.screen=st.screen; $("screenChip").textContent = `${st.screen || "?"} · ${st.w}×${st.h}` + (st.edits ? ` · ${T("edits")}: ${st.edits}` : "");
     if (st.w!==S.W || st.h!==S.H){ S.W=st.w; S.H=st.h; S.fitted=false; }
     if (!st.same){
       S.v=st.v; S.tree=st.tree; indexTree(S.tree);
@@ -332,6 +532,7 @@ async function poll(){
       renderLayers(); renderOverlay();
       if (S.sel) refreshProps(true);
     }
+    if (st.lang && st.lang!==LANG && Date.now()-langChangedAt>3000) setLang(st.lang, true);   // язык общий с панелью в игре
     if (st.sel && st.sel!==S.gameSel){ S.gameSel=st.sel; if (st.sel!==S.sel) select(st.sel, {fromGame:true}); }
     if (!S.fitted) fit();
   }catch(e){ setConn(false, e.message); }
@@ -340,9 +541,9 @@ async function poll(){
 function setConn(ok, err){
   S.connected=ok;
   $("conn").className = "dot " + (ok ? "on" : "err");
-  $("connText").textContent = ok ? (MOCK ? "mock" : "игра") : "нет связи";
-  if (!ok) status("Нет связи с игрой: " + (err||"") + " — запущена ли игра с модом UI DevTools?", true);
-  $("hint").innerHTML = ok ? "" : `<b>Нет связи с игрой</b><br>Запустите Barotrauma с модом UI DevTools<br>и откройте http://127.0.0.1:7878`;
+  $("connText").textContent = ok ? (MOCK ? "mock" : T("game")) : T("no connection");
+  if (!ok) status(T("No connection to the game: {0} — is the game running with the UI DevTools mod?", err||""), true);
+  $("hint").innerHTML = ok ? "" : `<b>${T("No connection to the game")}</b><br>${T("Start Barotrauma with the UI DevTools mod")}<br>${T("and open")} http://127.0.0.1:7878`;
 }
 
 async function refreshShot(force){
@@ -355,7 +556,7 @@ async function refreshShot(force){
     await new Promise((res, rej)=>{ const img=new Image(); img.onload=res; img.onerror=rej; img.src=url; });
     if (S.shotUrl && S.shotUrl.startsWith("blob:")) URL.revokeObjectURL(S.shotUrl);
     S.shotUrl=url; shot.src=url; S.lastShotAt=Date.now(); countFrame();
-  }catch(e){ status("Снимок: "+e.message, true); }
+  }catch(e){ status(T("Snapshot: {0}", e.message), true); }
   S.shotBusy=false;
   if (S.dirtyShot){ S.dirtyShot=false; setTimeout(()=>refreshShot(true), 50); }
 }
@@ -388,27 +589,27 @@ function setSource(src, why){
   S.source=src; showSource(); frameTimes=[];
   if (src==="stream"){ startStream(); if (S.source!=="stream") return; }   // поток мог сразу откатиться на снимки
   if (src==="shot") refreshShot(true);
-  status(why || ({window:"Источник: захват окна игры", stream:"Источник: поток кадров из игры", shot:"Источник: снимки PNG"})[src]);
+  status(why || T(({window:"Source: game window capture", stream:"Source: frame stream from the game", shot:"Source: PNG snapshots"})[src]));
 }
 
 // --- вариант 1: браузер захватывает окно игры
 async function startWindow(){
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){ setSource("stream", "Захват окна недоступен в этом браузере — переключаюсь на поток"); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){ setSource("stream", T("Window capture is not available in this browser — switching to the stream")); return; }
   try{
     displayStream = await navigator.mediaDevices.getDisplayMedia({
       video:{ frameRate:{ideal:60}, width:{ideal:S.W}, height:{ideal:S.H}, cursor:"never", displaySurface:"window" },
       audio:false, selfBrowserSurface:"exclude", surfaceSwitching:"include", monitorTypeSurfaces:"include"
     });
-  }catch(e){ status("Захват окна отменён — остаюсь на текущем источнике", true); return; }
+  }catch(e){ status(T("Window capture cancelled — keeping the current source"), true); return; }
   stopStream(); S.source="window"; showSource();
   video.srcObject=displayStream;
   const track=displayStream.getVideoTracks()[0];
-  track.addEventListener("ended", ()=>{ if (S.source==="window") setSource("stream", "Захват окна прекращён — переключаюсь на поток"); });
+  track.addEventListener("ended", ()=>{ if (S.source==="window") setSource("stream", T("Window capture stopped — switching to the stream")); });
   video.onloadedmetadata = video.onresize = layoutVideo;
   await video.play().catch(()=>{});
   const tick=()=>{ if (S.source!=="window") return; countFrame(); (video.requestVideoFrameCallback ? video.requestVideoFrameCallback(tick) : requestAnimationFrame(tick)); };
   if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(tick); else requestAnimationFrame(tick);
-  status("Источник: захват окна. Если картинка сдвинута — окно выбрано не то или у него рамка");
+  status(T("Source: window capture. If the picture is offset, a wrong window was picked or it has a frame"));
 }
 function stopWindow(){
   if (displayStream){ displayStream.getTracks().forEach(t=>t.stop()); displayStream=null; }
@@ -420,10 +621,10 @@ function layoutVideo(){
   if (vw>=S.W && vh>=S.H){
     const bx=Math.floor((vw-S.W)/2), top=vh-S.H-bx;
     Object.assign(video.style, {width:vw+"px", height:vh+"px", left:-bx+"px", top:-Math.max(0,top)+"px"});
-    if (bx||top) status(`Захват ${vw}×${vh}: обрезаю рамку окна (${bx} px по бокам, ${top} px сверху)`);
+    if (bx||top) status(T("Capture {0}×{1}: cropping the window frame ({2} px on the sides, {3} px on top)", vw, vh, bx, top));
   } else {
     Object.assign(video.style, {width:S.W+"px", height:S.H+"px", left:"0px", top:"0px"});
-    status(`Захват ${vw}×${vh} меньше игры ${S.W}×${S.H} — растягиваю; точность рамок ниже`, true);
+    status(T("Capture {0}×{1} is smaller than the game {2}×{3} — stretching; outlines are less precise", vw, vh, S.W, S.H), true);
   }
 }
 
@@ -435,12 +636,12 @@ function wsUrl(){
 }
 function startStream(){
   stopStream();
-  const url=wsUrl(); if (!url){ setSource("shot", "Поток недоступен без игры — снимки"); return; }
+  const url=wsUrl(); if (!url){ setSource("shot", T("The stream needs the game — using snapshots")); return; }
   ws=new WebSocket(url); ws.binaryType="arraybuffer";
   ws.onopen=()=>{ wsFails=0; };
   ws.onmessage=e=>drawTiles(e.data);
   ws.onclose=()=>{ ws=null; if (S.source!=="stream") return;
-    if (++wsFails>=3){ setSource("shot", "Поток из игры не работает — переключаюсь на снимки"); return; }
+    if (++wsFails>=3){ setSource("shot", T("The frame stream is not working — switching to snapshots")); return; }
     setTimeout(()=>{ if (S.source==="stream" && !ws) startStream(); }, 1000); };
 }
 function stopStream(){ if (ws){ const w=ws; ws=null; w.onclose=null; try{ w.close(); }catch(e){} } }
@@ -528,7 +729,7 @@ function renderOverlay(){
     const all=selectedIds().map(i=>S.byId.get(i)); const b=bboxOf(all);
     const bb = grp ? {x:b.x+gdx, y:b.y+gdy, w:b.w, h:b.h} : b;
     el("rect",{x:bb.x,y:bb.y,width:bb.w,height:bb.h,fill:"none",stroke:"var(--sel)","stroke-width":k,"stroke-dasharray":`${5*k} ${3*k}`}, ov);
-    tag(bb.x + bb.w/2, bb.y + bb.h + 6*k, `${all.length} эл. · ${Math.round(bb.w)} × ${Math.round(bb.h)}`, "#ff9a2e", k, "below-center");
+    tag(bb.x + bb.w/2, bb.y + bb.h + 6*k, `${T("{0} el.", all.length)} · ${Math.round(bb.w)} × ${Math.round(bb.h)}`, "#ff9a2e", k, "below-center");
     if (grp) tag(bb.x, bb.y - 4*k, `${gdx>=0?"+":""}${gdx}, ${gdy>=0?"+":""}${gdy}`, "#ff9a2e", k, "above");
   }
   if (S.drag && S.drag.kind==="marquee" && S.drag.moved){
@@ -599,7 +800,7 @@ function drawBoxModel(sel, k){
       if (h){ const x0=a.x+a.w, x1=b.x; if (x1-x0>=1){ el("rect",{x:x0,y:L.y,width:x1-x0,height:L.h,fill:"url(#gapHatch)"},ov); if ((x1-x0)/k>=18) tag((x0+x1)/2, L.y+L.h/2-6*k, String(Math.round(x1-x0)), "#7e22ce", k, "below-center"); } }
       else { const y0=a.y+a.h, y1=b.y; if (y1-y0>=1){ el("rect",{x:L.x,y:y0,width:L.w,height:y1-y0,fill:"url(#gapHatch)"},ov); if ((y1-y0)/k>=14) tag(L.x+L.w/2, (y0+y1)/2-6*k, String(Math.round(y1-y0)), "#7e22ce", k, "below-center"); } }
     }
-    const info = `flex ${h?"→ строка":"↓ столбец"} · gap ${L.lay.gap} · ${L.lay.ca}${L.lay.st?" · stretch":""}`;
+    const info = `flex ${h?T("→ row"):T("↓ column")} · gap ${L.lay.gap} · ${L.lay.ca}${L.lay.st?" · stretch":""}`;
     tag(L.x, L.y + L.h + 4*k + (L===sel ? 20*k : 0), info, "#7e22ce", k, "below");
   }
 
@@ -613,7 +814,7 @@ function drawBoxModel(sel, k){
     el("line",{x1:A[0],y1:A[1],x2:B[0],y2:B[1]},ov).setAttribute("style",`stroke:#f6a04d;stroke-width:${1.5*k};stroke-dasharray:${5*k} ${3*k}`);
     el("circle",{cx:A[0],cy:A[1],r:4*k,fill:"#f6a04d",stroke:"#000","stroke-width":k},ov);
     el("rect",{x:B[0]-3.5*k,y:B[1]-3.5*k,width:7*k,height:7*k,fill:"#fff",stroke:"#f6a04d","stroke-width":1.5*k},ov);
-    if (dx||dy) tag((A[0]+B[0])/2, (A[1]+B[1])/2 - 6*k, `сдвиг ${dx}, ${dy}`, "#b45309", k, "below-center");
+    if (dx||dy) tag((A[0]+B[0])/2, (A[1]+B[1])/2 - 6*k, T("offset {0}, {1}", dx, dy), "#b45309", k, "below-center");
   }
 }
 
@@ -665,9 +866,9 @@ function renderLayers(){
     const [cls, glyph]=iconOf(n.t);
     row.innerHTML = `<span class="car">${kids.length ? (open?"▼":"▶") : (n.n?"·":"")}</span><span class="ic ${cls}">${glyph}</span>`+
       `<span class="nm">${esc(n.t)}</span>`+(n.u?`<span class="ud">#${esc(n.u)}</span>`:(n.ut?`<span class="ud">&lt;${esc(n.ut)}&gt;</span>`:""))+
-      (n.s?`<span class="txt">“${esc(n.s)}”</span>`:"")+(n.add?`<span class="addb" title="добавлен в редакторе">＋</span>`:"")+(n.e?`<span class="ed" title="есть правки"></span>`:"")+
-      `<span class="pin${S.pins.has(n.i)?" on":""}" data-pin="${n.i}" title="Закрепить рамку на холсте">${PIN}</span>`+
-      `<span class="eye" data-eye="${n.i}" title="${n.hid?"Показать":"Скрыть"} (Visible)">${n.hid?EYE_OFF:EYE}</span>`;
+      (n.s?`<span class="txt">“${esc(n.s)}”</span>`:"")+(n.add?`<span class="addb" title="${T("added in the editor")}">＋</span>`:"")+(n.e?`<span class="ed" title="${T("has edits")}"></span>`:"")+
+      `<span class="pin${S.pins.has(n.i)?" on":""}" data-pin="${n.i}" title="${T("Pin the outline on the canvas")}">${PIN}</span>`+
+      `<span class="eye" data-eye="${n.i}" title="${n.hid?T("Show"):T("Hide")} (Visible)">${n.hid?EYE_OFF:EYE}</span>`;
     frag.appendChild(row);
     if (open) kids.forEach(walk);
   };
@@ -748,7 +949,7 @@ async function moveGroup(nodes, dx, dy){
         if (n.i===S.sel){ S.props=p; }
       }catch(e){ status(e.message, true); }
     }
-    if (op.items.length){ S.undo.push(op); S.redo=[]; updUndo(); status(`Сдвинуто элементов: ${op.items.length} (${dx}, ${dy})`); }
+    if (op.items.length){ S.undo.push(op); S.redo=[]; updUndo(); status(T("Moved {0} element(s) ({1}, {2})", op.items.length, dx, dy)); }
     if (S.props) renderPropsKeepFocus();
     renderOverlay(); S.v=-1; shotSoon();
   });
@@ -775,22 +976,22 @@ function propVal(name){ const p=S.props && S.props.props.find(x=>x.n===name); re
 
 function renderProps(){
   const P=S.props;
-  if (!P){ propsEl.innerHTML = `<div class="sec"><div class="title" style="color:var(--dim)">Ничего не выбрано</div><div class="warn" style="color:var(--dim)">Кликните элемент на холсте или в слоях.<br>В игре: F12 → клик тоже выбирает здесь.</div></div>` + editsSection(); loadEdits(); return; }
+  if (!P){ propsEl.innerHTML = `<div class="sec"><div class="title" style="color:var(--dim)">${T("Nothing selected")}</div><div class="warn" style="color:var(--dim)">${T("Click an element on the canvas or in the layers.")}<br>${T("In the game: F12 → a click selects here too.")}</div></div>` + editsSection(); loadEdits(); return; }
   const [x,y,w,h]=P.rect;
-  let html = `<div class="sec">${S.multi.size ? `<div class="warn" style="color:var(--sel);margin:0 0 6px">Выделено: ${selectedIds().length} эл. — свойства основного; тащите любой из выделенных или жмите стрелки, чтобы сдвинуть всех. Esc — оставить один</div>` : ""}<div class="title">${esc(P.label)}</div><div class="path" title="Скопировать путь">${esc(P.path)}</div>`+
-    (P.inLayout?`<div class="warn">Внутри GUILayoutGroup: положение задаёт раскладка, двигать можно только размер.</div>`:"")+`</div>`;
-  html += `<div class="sec"><h4>Положение и размер <span class="muted">px экрана</span></h4><div class="grid2">`+
+  let html = `<div class="sec">${S.multi.size ? `<div class="warn" style="color:var(--sel);margin:0 0 6px">${T("Selected: {0} el. — properties of the primary one; drag any selected element or press arrows to move them all. Esc keeps one", selectedIds().length)}</div>` : ""}<div class="title">${esc(P.label)}</div><div class="path" title="${T("Copy path")}">${esc(P.path)}</div>`+
+    (P.inLayout?`<div class="warn">${T("Inside a GUILayoutGroup: the layout sets the position, only the size can change.")}</div>`:"")+`</div>`;
+  html += `<div class="sec"><h4>${T("Position and size")} <span class="muted">${T("screen px")}</span></h4><div class="grid2">`+
     numBox("X", x, "rect:x", 1, true)+numBox("Y", y, "rect:y", 1, true)+numBox("W", w, "rect:w", 1, true)+numBox("H", h, "rect:h", 1, true)+`</div></div>`;
   const anc = P.props.find(p=>p.n==="Anchor"), piv=P.props.find(p=>p.n==="Pivot");
-  if (anc && piv) html += `<div class="sec"><h4>Якорь и опорная точка</h4><div class="apw">`+apGrid("Anchor", anc)+apGrid("Pivot", piv)+`</div></div>`;
+  if (anc && piv) html += `<div class="sec"><h4>${T("Anchor and pivot")}</h4><div class="apw">`+apGrid("Anchor", anc)+apGrid("Pivot", piv)+`</div></div>`;
   let group="";
   for (const p of P.props){
     if (p.n==="Anchor"||p.n==="Pivot") continue;
-    if (p.g!==group){ if(group) html+=`</div>`; group=p.g; html+=`<div class="sec"><h4>${esc(group)}</h4>`; }
+    if (p.g!==group){ if(group) html+=`</div>`; group=p.g; html+=`<div class="sec"><h4>${esc(T(group))}</h4>`; }
     html += propRow(p);
   }
   if (group) html+=`</div>`;
-  if (P.edited) html += `<div class="sec"><h4>Код для патча <button class="mini" id="bCopyCode">Копировать</button></h4><pre class="code" id="codeBox">…</pre></div>`;
+  if (P.edited) html += `<div class="sec"><h4>${T("Code for the patch")} <button class="mini" id="bCopyCode">${T("Copy")}</button></h4><pre class="code" id="codeBox">…</pre></div>`;
   html += editsSection();
   propsEl.innerHTML=html;
   bindProps(); loadEdits();
@@ -801,7 +1002,7 @@ async function loadCode(id){
   try{
     const r = await api.code(id); const box=$("codeBox"); if(!box || S.sel!==id) return;
     box.innerHTML = codeHtml(r.code); box.dataset.raw = r.code;
-    $("bCopyCode").onclick = ()=>copyText(r.code, "Код скопирован");
+    $("bCopyCode").onclick = ()=>copyText(r.code, T("Code copied"));
   }catch(e){}
 }
 function codeHtml(code){ return esc(code).split("\n").map(l=>l.startsWith("//")?`<span class="cm">${l}</span>`:l).join("\n"); }
@@ -810,30 +1011,30 @@ function copyText(t, msg){
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, ()=>fallbackCopy(t, ok));
   else fallbackCopy(t, ok);
 }
-function fallbackCopy(t, ok){ const ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); ok(); }catch(e){ status("Не удалось скопировать", true); } ta.remove(); }
+function fallbackCopy(t, ok){ const ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); ok(); }catch(e){ status(T("Could not copy"), true); } ta.remove(); }
 
 /** Что делает свойство - подсказка при наведении на название. */
 const PROP_HELP = {
-  RelativeSize:"Размер в долях родителя (1 = вся ширина/высота родителя). Ограничивается MinSize/MaxSize.",
-  RelativeOffset:"Сдвиг в долях родителя, направление - от якоря (Anchor) внутрь.",
-  AbsoluteOffset:"Сдвиг в пикселях от якоря, направление - от якоря внутрь (для Right/Bottom знак обратный).",
-  ScreenSpaceOffset:"Сдвиг в пикселях экрана, всегда вправо/вниз, поверх остальных сдвигов.",
-  NonScaledSize:"Итоговый размер в пикселях до масштаба. Меняя его, меняете RelativeSize.",
-  MinSize:"Минимальный размер в пикселях. Если MinSize = MaxSize по оси - размер по ней фиксирован.",
-  MaxSize:"Максимальный размер в пикселях (max - без ограничения).",
-  Visible:"Показывать ли элемент вместе с детьми.",
-  IgnoreLayoutGroups:"Не участвовать в раскладке GUILayoutGroup родителя - тогда положение задаётся вручную.",
-  Color:"Цвет/прозрачность фона элемента (RGBA).",
-  TextScale:"Масштаб шрифта текста (1 = как в стиле).",
-  Font:"Шрифт из стилей игры.",
-  TextAlignment:"Выравнивание текста внутри блока.",
-  TextColor:"Цвет текста (RGBA).",
-  Padding:"Внутренние отступы текста: слева, сверху, справа, снизу.",
-  AbsoluteSpacing:"Промежуток между детьми раскладки в пикселях.",
-  RelativeSpacing:"Промежуток между детьми в долях размера раскладки.",
-  Stretch:"Растягивать детей, чтобы заполнить всю раскладку.",
-  IsHorizontal:"Раскладывать детей в строку (иначе - в столбец).",
-  Spacing:"Промежуток между строками списка в пикселях."
+  RelativeSize:"Size as a fraction of the parent (1 = full parent width/height). Limited by MinSize/MaxSize.",
+  RelativeOffset:"Offset as a fraction of the parent, directed inward from the anchor.",
+  AbsoluteOffset:"Offset in pixels from the anchor, directed inward (reversed for Right/Bottom).",
+  ScreenSpaceOffset:"Offset in screen pixels, always right/down, on top of other offsets.",
+  NonScaledSize:"Resulting size in pixels before scaling. Changing it changes RelativeSize.",
+  MinSize:"Minimum size in pixels. If MinSize = MaxSize on an axis, the size on it is fixed.",
+  MaxSize:"Maximum size in pixels (max - unlimited).",
+  Visible:"Whether the element and its children are shown.",
+  IgnoreLayoutGroups:"Do not take part in the parent GUILayoutGroup — then the position is set manually.",
+  Color:"Background color/opacity of the element (RGBA).",
+  TextScale:"Text font scale (1 = as in the style).",
+  Font:"Font from the game styles.",
+  TextAlignment:"Text alignment inside the block.",
+  TextColor:"Text color (RGBA).",
+  Padding:"Inner text padding: left, top, right, bottom.",
+  AbsoluteSpacing:"Gap between layout children in pixels.",
+  RelativeSpacing:"Gap between children as a fraction of the layout size.",
+  Stretch:"Stretch children to fill the whole layout.",
+  IsHorizontal:"Lay children out in a row (otherwise in a column).",
+  Spacing:"Gap between list rows in pixels."
 };
 /** Для относительных величин - сколько это в пикселях. */
 function pxHint(p){
@@ -841,7 +1042,7 @@ function pxHint(p){
   const [, , pw, ph] = S.props.parentRect || [0,0,0,0];
   if ((p.n==="RelativeSize"||p.n==="RelativeOffset") && pw>0){
     const [a,b]=p.val.split(",").map(Number);
-    return `<div class="hint">= ${Math.round(a*pw)} × ${Math.round(b*ph)} px · родитель ${pw}×${ph}</div>`;
+    return `<div class="hint">= ${Math.round(a*pw)} × ${Math.round(b*ph)} px · ${T("parent")} ${pw}×${ph}</div>`;
   }
   if (p.n==="RelativeSpacing"){ const [, , w, h]=S.props.rect; const v=+p.val; return `<div class="hint">≈ ${Math.round(v*Math.max(w,h))} px</div>`; }
   return "";
@@ -863,33 +1064,33 @@ function propRow(p){
       ctl = `<div class="multi" style="grid-template-columns:repeat(${parts.length},1fr)">${parts.map((v,i)=>numBox(parts.length>1?letters[i]:"↕", (+v>=2147483647?"max":v), p.n+":"+i, p.step, p.int)).join("")}</div>`;
     }
   } else if (p.k==="text"){
-    ctl = `<input class="txtin" data-text="${p.n}" value="${esc(p.val)}" spellcheck="false" placeholder="(пусто)">`;
+    ctl = `<input class="txtin" data-text="${p.n}" value="${esc(p.val)}" spellcheck="false" placeholder="${T("(empty)")}">`;
   } else if (p.k==="bool"){
     ctl = `<div class="tog ${p.val==="true"?"on":""}" data-bool="${p.n}"></div>`;
   } else {
     ctl = `<select class="sel" data-enum="${p.n}">${p.opts.map(o=>`<option ${o===p.val?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
   }
-  const tip = (PROP_HELP[p.n]||p.n) + (edited ? `\nБыло: ${p.from}` : "");
-  return `<div class="pr ${edited?"edited":""}"><span class="lb" title="${esc(tip)}">${esc(p.n)}</span>${ctl}<span class="rs" data-reset="${p.n}" title="Вернуть: ${esc(p.from||"")}">↺</span></div>` + pxHint(p);
+  const tip = T(PROP_HELP[p.n]||p.n) + (edited ? `\n${T("Was")}: ${p.from}` : "");
+  return `<div class="pr ${edited?"edited":""}"><span class="lb" title="${esc(tip)}">${esc(p.n)}</span>${ctl}<span class="rs" data-reset="${p.n}" title="${T("Restore")}: ${esc(p.from||"")}">↺</span></div>` + pxHint(p);
 }
 function apGrid(name, p){
   const names=["TopLeft","TopCenter","TopRight","CenterLeft","Center","CenterRight","BottomLeft","BottomCenter","BottomRight"];
-  return `<div><div class="cap">${name==="Anchor"?"Anchor (к родителю)":"Pivot (своя точка)"}</div><div class="ap">${names.map(nm=>`<i class="${nm===p.val?"on":""}" data-ap="${name}" data-v="${nm}" title="${nm}"></i>`).join("")}</div></div>`;
+  return `<div><div class="cap">${name==="Anchor"?T("Anchor (on the parent)"):T("Pivot (own point)")}</div><div class="ap">${names.map(nm=>`<i class="${nm===p.val?"on":""}" data-ap="${name}" data-v="${nm}" title="${nm}"></i>`).join("")}</div></div>`;
 }
-function editsSection(){ return `<div class="sec"><h4>Правки <span class="muted" id="editsCount"></span><button class="mini" id="bCopyAll" title="Код всех правок для патча">Копировать всё</button></h4><div class="editlist" id="editList"><span style="color:var(--dim)">…</span></div></div>`; }
+function editsSection(){ return `<div class="sec"><h4>${T("Edits")} <span class="muted" id="editsCount"></span><button class="mini" id="bCopyAll" title="${T("Code of all edits for the patch")}">${T("Copy all")}</button></h4><div class="editlist" id="editList"><span style="color:var(--dim)">…</span></div></div>`; }
 async function loadEdits(){
   try{
     const list = await api.edits(); const box=$("editList"); if(!box) return;
-    $("editsCount").textContent = list.length ? `${list.length} эл.` : "";
-    $("bCopyAll").onclick = ()=>copyText(list.map(e=>e.Code||"").join("\n"), `Код ${list.length} правок скопирован`);
+    $("editsCount").textContent = list.length ? T("{0} el.", list.length) : "";
+    $("bCopyAll").onclick = ()=>copyText(list.map(e=>e.Code||"").join("\n"), T("Code of {0} edit(s) copied", list.length));
     $("bCopyAll").style.display = list.length ? "" : "none";
     box.innerHTML = list.length ? list.map(e=>{
       const name = esc(e.Type)+(e.UserData?" #"+esc(e.UserData):"")+(e.Text?` <span style="color:#b9a7ff">“${esc(e.Text.slice(0,24))}”</span>`:"");
       const ch = Object.entries(e.Props).map(([k,v])=>`<div class="ch">${esc(k)}: ${esc(v.From)} → <b>${esc(v.To)}</b></div>`).join("");
       const cls = "e" + (e.Id && e.Id===S.sel ? " cur" : "") + (e.Id ? "" : " gone");
-      return `<div class="${cls}" data-eid="${e.Id||0}" title="${esc(e.Screen+": "+e.Path)}${e.Id?"":"\nэлемента нет на текущем экране"}"><div class="hd">${name}${e.Id?`<span class="x" data-erev="${e.Id}" title="Откатить этот элемент">↺</span>`:""}</div>${ch}</div>`;
+      return `<div class="${cls}" data-eid="${e.Id||0}" title="${esc(e.Screen+": "+e.Path)}${e.Id?"":"\n"+T("the element is not on the current screen")}"><div class="hd">${name}${e.Id?`<span class="x" data-erev="${e.Id}" title="${T("Revert this element")}">↺</span>`:""}</div>${ch}</div>`;
     }).join("")
-      : `<span style="color:var(--dim)">Пока нет. Меняйте значения справа или тащите рамку на холсте.</span>`;
+      : `<span style="color:var(--dim)">${T("None yet. Change values on the right or drag an outline on the canvas.")}</span>`;
     box.querySelectorAll("[data-eid]").forEach(d=>d.onclick=ev=>{
       const rev = ev.target.closest("[data-erev]");
       if (rev){ ev.stopPropagation(); revertId(+rev.dataset.erev); return; }
@@ -901,11 +1102,11 @@ async function loadEdits(){
 async function revertId(id){
   if (S.sel!==id) await select(id);
   const before=snapshot();
-  try{ const p=await api.revert(id); afterMutation(id, before, p, null); status("Исходные значения возвращены"); }catch(e){ status(e.message,true); }
+  try{ const p=await api.revert(id); afterMutation(id, before, p, null); status(T("Original values restored")); }catch(e){ status(e.message,true); }
 }
 
 function bindProps(){
-  propsEl.querySelectorAll(".path").forEach(p=>p.onclick=()=>{ navigator.clipboard?.writeText(p.textContent); status("Путь скопирован"); });
+  propsEl.querySelectorAll(".path").forEach(p=>p.onclick=()=>{ navigator.clipboard?.writeText(p.textContent); status(T("Path copied")); });
   propsEl.querySelectorAll(".num").forEach(bindNum);
   propsEl.querySelectorAll("[data-bool]").forEach(t=>t.onclick=()=>commit(t.dataset.bool, t.classList.contains("on")?"false":"true"));
   propsEl.querySelectorAll("[data-enum]").forEach(s=>s.onchange=()=>commit(s.dataset.enum, s.value));
@@ -1012,7 +1213,7 @@ async function undoRedo(isRedo){
     try{
       for (const it of op.items) for (const c of (isRedo ? it.changes : [...it.changes].reverse())) await api.set(it.id, c.prop, isRedo ? c.after : c.before);
       to.push(op); updUndo(); S.v=-1; await refreshProps(); shotSoon();
-      status((isRedo ? "Повтор" : "Отмена") + `: сдвиг ${op.items.length} эл.`);
+      status(T(isRedo ? "Redo: moved {0} el." : "Undo: moved {0} el.", op.items.length));
     }catch(e){ status(e.message, true); }
     return;
   }
@@ -1020,7 +1221,7 @@ async function undoRedo(isRedo){
     try{
       if (!isRedo){ op.type = op.type || (S.byId.get(op.id)||{}).t; await api.remove(op.id); if (S.sel===op.id) await select(op.parent); }
       else { const p=await api.add(op.parent, op.type); op.id=p.id; await select(p.id); }
-      to.push(op); updUndo(); S.v=-1; status(isRedo ? "Повтор: элемент добавлен" : "Отмена: элемент удалён");
+      to.push(op); updUndo(); S.v=-1; status(T(isRedo ? "Redo: element added" : "Undo: element removed"));
     }catch(e){ status(e.message, true); }
     return;
   }
@@ -1029,7 +1230,7 @@ async function undoRedo(isRedo){
     for (const c of (isRedo ? op.changes : [...op.changes].reverse())) p = await api.set(op.id, c.prop, isRedo ? c.after : c.before);
     to.push(op); updUndo();
     if (S.sel!==op.id) await select(op.id); else if (p){ S.props=p; renderProps(); }
-    status((isRedo?"Повтор: ":"Отмена: ") + op.changes.map(c=>c.prop).join(", "));
+    status(T(isRedo ? "Redo: {0}" : "Undo: {0}", op.changes.map(c=>c.prop).join(", ")));
     S.v=-1; shotSoon();
   }catch(e){ status(e.message, true); }
 }
@@ -1060,7 +1261,7 @@ function playQueue(ev){
 }
 async function flushPlay(){
   if (pqSending) return; pqSending=true;
-  while (pq.length){ const batch=pq; pq=[]; try{ await api.input(batch); }catch(e){ status("Ввод в игру: "+e.message, true); } }
+  while (pq.length){ const batch=pq; pq=[]; try{ await api.input(batch); }catch(e){ status(T("Input to the game: {0}", e.message), true); } }
   pqSending=false;
 }
 function gamePt(e){ const p=toWorld(e); return {x:Math.max(0,Math.min(S.W-1,Math.round(p.x))), y:Math.max(0,Math.min(S.H-1,Math.round(p.y)))}; }
@@ -1079,7 +1280,7 @@ function togglePlay(on){
   if (!S.play) releaseAll();
   stage.classList.toggle("play", S.play); $("bPlay").classList.toggle("on", S.play);
   setHover(0); hideCtx(); S.lastShotAt=0; renderOverlay();
-  status(S.play ? "Режим игры: управляйте игрой прямо на холсте. F8 — обратно к редактированию" : "Режим редактирования");
+  status(T(S.play ? "Play mode: control the game right on the canvas. F8 — back to editing" : "Edit mode"));
 }
 setInterval(()=>{ if (S.play && !pqSending) api.input([]).catch(()=>{}); }, 500);   // пульс: игра держит режим 1.5 с
 $("bPlay").onclick=()=>togglePlay();
@@ -1134,7 +1335,7 @@ window.addEventListener("mousemove", e=>{
     }
     if (d.kind==="move"){
       if (d.toggle && !isSelected(d.id)){ d.moved=false; return; }   // Shift по невыделенному - только клик
-      if (d.layout){ status("Элемент внутри раскладки (GUILayoutGroup) — двигать нельзя, только менять размер", true); return; }
+      if (d.layout){ status(T("The element is inside a layout (GUILayoutGroup) — it cannot be moved, only resized"), true); return; }
       let ax=dx, ay=dy; if (e.shiftKey){ if (Math.abs(dx)>Math.abs(dy)) ay=0; else ax=0; }
       d.rect={...d.r0, x:Math.round(d.r0.x+ax), y:Math.round(d.r0.y+ay)};
       if (!e.ctrlKey) snapRect(d, "move"); else d.guides=[];
@@ -1184,11 +1385,11 @@ function selectInRect(m, additive){
   const found = S.flat.filter(inside);
   const set = new Set(found.map(n=>n.i));
   const picked = found.filter(n=>!ancestors(n).some(a=>set.has(a.i)));
-  if (!picked.length){ if (!additive) select(0); status("В рамку не попал ни один элемент целиком"); return; }
+  if (!picked.length){ if (!additive) select(0); status(T("No element is fully inside the box")); return; }
   if (!additive || !S.sel){ select(picked[0].i); picked.slice(1).forEach(n=>S.multi.add(n.i)); }
   else picked.forEach(n=>{ if (n.i!==S.sel) S.multi.add(n.i); });
   renderLayers(); renderOverlay(); renderProps();
-  status(`Выделено элементов: ${selectedIds().length}`);
+  status(T("Selected elements: {0}", selectedIds().length));
 }
 stage.addEventListener("dragstart", e=>e.preventDefault());
 stage.addEventListener("mouseleave", ()=>{ if(!S.drag) setHover(0); $("swCur").classList.remove("in"); });
@@ -1237,7 +1438,7 @@ stage.addEventListener("contextmenu", e=>{
   e.preventDefault();
   if (S.play) return; const p=toWorld(e); const hits=hitAll(p.x,p.y); const ctx=$("ctx");
   if (!hits.length){ hideCtx(); return; }
-  ctx.innerHTML = `<div class="h">Слои под курсором (${hits.length})</div>` + hits.slice(0,40).map(n=>`<div data-id="${n.i}">${"&nbsp;".repeat(Math.min(n.depth,12))}${esc(label(n))}${n.s?` <span style="opacity:.6">“${esc(n.s)}”</span>`:""}</div>`).join("");
+  ctx.innerHTML = `<div class="h">${T("Layers under the cursor ({0})", hits.length)}</div>` + hits.slice(0,40).map(n=>`<div data-id="${n.i}">${"&nbsp;".repeat(Math.min(n.depth,12))}${esc(label(n))}${n.s?` <span style="opacity:.6">“${esc(n.s)}”</span>`:""}</div>`).join("");
   ctx.style.display="block";
   ctx.style.left=Math.min(e.clientX, innerWidth-ctx.offsetWidth-8)+"px"; ctx.style.top=Math.min(e.clientY, innerHeight-ctx.offsetHeight-8)+"px";
 });
@@ -1272,19 +1473,19 @@ document.addEventListener("keydown", e=>{
   if (e.key==="b"||e.key==="B"||e.key==="и"||e.key==="И"){ toggleBoxes(); return; }
   if (e.key==="m"||e.key==="M"||e.key==="ь"||e.key==="Ь"){ toggleBoxm(); return; }
   const n=S.byId.get(S.sel);
-  if (e.key==="Escape" && S.multi.size){ S.multi.clear(); renderLayers(); renderOverlay(); renderProps(); status("Выделение сброшено до одного элемента"); return; }
+  if (e.key==="Escape" && S.multi.size){ S.multi.clear(); renderLayers(); renderOverlay(); renderProps(); status(T("Selection reduced to one element")); return; }
   if (e.key==="Escape"){ if (n && n.parent) select(n.parent.i); else select(0); return; }
   if (e.key==="Delete"){ removeSelected(); return; }
   if ((e.key==="a"||e.key==="A"||e.key==="ф"||e.key==="Ф") && !e.ctrlKey){ showAddMenu($("bAdd")); return; }
   if (e.key==="Enter" && n && n.c && n.c.length){ const k=n.c.find(c=>!c.hidden)||n.c[0]; select(k.i); return; }
   if (e.key==="Tab" && n && n.parent){ e.preventDefault(); const sib=n.parent.c; const i=sib.indexOf(n); select(sib[(i+(e.shiftKey?-1:1)+sib.length)%sib.length].i); return; }
   if (n && S.multi.size && e.key.startsWith("Arrow")){   // стрелки двигают всю группу
-    e.preventDefault(); const st=e.shiftKey?10:1; const g=movableSelection(); if (!g.length){ status("Выделенные элементы внутри раскладок — сдвигать нельзя", true); return; }
+    e.preventDefault(); const st=e.shiftKey?10:1; const g=movableSelection(); if (!g.length){ status(T("The selected elements are inside layouts — they cannot be moved"), true); return; }
     const dx = e.key==="ArrowLeft"?-st : e.key==="ArrowRight"?st : 0, dy = e.key==="ArrowUp"?-st : e.key==="ArrowDown"?st : 0;
     moveGroup(g, dx, dy); renderOverlay(); return;
   }
   if (n && e.key.startsWith("Arrow")){
-    e.preventDefault(); if (n.lg){ status("Внутри раскладки — сдвигать нельзя", true); return; }
+    e.preventDefault(); if (n.lg){ status(T("Inside a layout — cannot be moved"), true); return; }
     const st=e.shiftKey?10:1; const r={x:n.x,y:n.y,w:n.w,h:n.h};
     if (e.key==="ArrowLeft") r.x-=st; if (e.key==="ArrowRight") r.x+=st; if (e.key==="ArrowUp") r.y-=st; if (e.key==="ArrowDown") r.y+=st;
     n.x=r.x; n.y=r.y; renderOverlay(); doRect(n.i, r, "nudge");
@@ -1309,10 +1510,10 @@ $("bBoxm").onclick=toggleBoxm;
 // ---------------- добавление и удаление элементов
 let kindsCache=null;
 async function showAddMenu(anchorEl){
-  if (!S.sel){ status("Сначала выберите родителя — новый элемент станет его ребёнком", true); return; }
+  if (!S.sel){ status(T("Select a parent first — the new element becomes its child"), true); return; }
   try{ kindsCache = kindsCache || await api.kinds(); }catch(e){ status(e.message, true); return; }
   const n=S.byId.get(S.sel), ctx=$("ctx");
-  ctx.innerHTML = `<div class="h">Добавить в ${esc(n ? label(n) : "выбранный")}</div>` + kindsCache.map(k=>`<div data-kind="${k.type}">${esc(k.label)} <span style="opacity:.55">${k.type}</span></div>`).join("");
+  ctx.innerHTML = `<div class="h">${T("Add to {0}", esc(n ? label(n) : T("selection")))}</div>` + kindsCache.map(k=>`<div data-kind="${k.type}">${esc(T(k.label))} <span style="opacity:.55">${k.type}</span></div>`).join("");
   ctx.style.display="block";
   const r = anchorEl ? anchorEl.getBoundingClientRect() : {left:innerWidth/2, bottom:80};
   ctx.style.left=Math.min(r.left, innerWidth-ctx.offsetWidth-8)+"px"; ctx.style.top=(r.bottom+4)+"px";
@@ -1323,20 +1524,52 @@ async function showAddMenu(anchorEl){
       S.undo.push({id:p.id, kind:"add", parent, type:d.dataset.kind, changes:[], t:Date.now()}); S.redo=[]; updUndo();
       S.v=-1; S.expanded.add(parent);
       await select(p.id);
-      status(`Добавлен ${p.type}. Тащите его, меняйте размер и текст; Delete — удалить`);
+      status(T("Added {0}. Drag it, change its size and text; Delete removes it", p.type));
     }catch(err){ status(err.message, true); }
   };
 }
 async function removeSelected(){
-  const id=S.sel; if(!id || !S.props || !S.props.added){ status("Удалять можно только элементы, добавленные в редакторе (штатные скрывайте глазом)", true); return; }
-  try{ const r=await api.remove(id); S.v=-1; status("Элемент удалён"); await select(r.parent||0); }catch(e){ status(e.message, true); }
+  const id=S.sel; if(!id || !S.props || !S.props.added){ status(T("Only elements added in the editor can be deleted (hide built-in ones with the eye)"), true); return; }
+  try{ const r=await api.remove(id); S.v=-1; status(T("Element deleted")); await select(r.parent||0); }catch(e){ status(e.message, true); }
 }
 $("bAdd").onclick=e=>showAddMenu(e.currentTarget);
 $("bDel").onclick=removeSelected;
 
-$("bRevert").onclick=async()=>{ if(!S.sel) return; const before=snapshot(); try{ const p=await api.revert(S.sel); afterMutation(S.sel, before, p, null); status("Исходные значения возвращены"); }catch(e){ status(e.message,true);} };
+$("bRevert").onclick=async()=>{ if(!S.sel) return; const before=snapshot(); try{ const p=await api.revert(S.sel); afterMutation(S.sel, before, p, null); status(T("Original values restored")); }catch(e){ status(e.message,true);} };
 $("bExport").onclick=doExport;
 $("bHelp").onclick=toggleHelp;
+
+// ---------------- смена языка: статичную разметку переводим обходом, динамику - перерисовкой
+RU["Language: English / Russian"] = "Язык: английский / русский";
+const staticText = [];   // [узел/элемент, атрибут|null, английский оригинал]
+(function collectStatic(){
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n=walker.nextNode(); n; n=walker.nextNode()){
+    const t=n.nodeValue.trim(); if (t && RU[t]) staticText.push([n, null, t]);
+  }
+  document.querySelectorAll("[title],[placeholder]").forEach(el=>{
+    for (const a of ["title","placeholder"]){ const v=el.getAttribute(a); if (v && RU[v]) staticText.push([el, a, v]); }
+  });
+})();
+let langChangedAt = 0;
+function applyLang(){
+  for (const [node, attr, en] of staticText){
+    if (attr) node.setAttribute(attr, T(en));
+    else { const cur=node.nodeValue, t=cur.trim(); node.nodeValue = cur.replace(t, T(en)); }
+  }
+  document.documentElement.lang = LANG;
+  $("bLang").textContent = LANG==="ru" ? "RU" : "EN";
+  kindsCache = null;
+  renderLayers(); renderProps(); renderOverlay(); setConn(S.connected);
+}
+function setLang(l, fromGame){
+  LANG = l==="ru" ? "ru" : "en";
+  try{ localStorage.setItem(LANG_KEY, LANG); }catch(e){}
+  applyLang();
+  if (!fromGame){ langChangedAt=Date.now(); api.lang(LANG).catch(()=>{}); }
+  status(LANG==="ru" ? "Язык: русский" : "Language: English");
+}
+$("bLang").onclick=()=>setLang(LANG==="ru" ? "en" : "ru");
 $("help").onclick=e=>{ if(e.target.id==="help") toggleHelp(); };
 function toggleHelp(){ const h=$("help"); h.style.display = h.style.display==="flex" ? "none" : "flex"; }
 function zoomToSel(){
@@ -1354,7 +1587,7 @@ function loadPrefs(){ try{ const p=JSON.parse(localStorage.getItem(PREF_KEY)||"{
 }catch(e){} }
 loadPrefs();
 setInterval(savePrefs, 2000);
-async function doExport(){ try{ const r=await api.exportAll(); status(`Экспорт: ${r.count} эл. → ${r.file}`); loadEdits(); }catch(e){ status("Экспорт: "+e.message, true); } }
+async function doExport(){ try{ const r=await api.exportAll(); status(T("Export: {0} el. → {1}", r.count, r.file)); loadEdits(); }catch(e){ status(T("Export: {0}", e.message), true); } }
 $("zoomSel").onchange=e=>{ const v=e.target.value; const r=stage.getBoundingClientRect(); if (v==="fit") fit(); else if (v!=="cur") zoomAt(+v, r.width/2, r.height/2); };
 window.addEventListener("resize", ()=>{ if(!S.fitted) fit(); else applyView(); });
 
@@ -1388,7 +1621,7 @@ function makeMock(){
   const from=new Map();
   const P=i=>{ const n=get(i); const v=pfor(n); const isT=n.t==="GUITextBlock"; const f=from.get(i)||{};
     const def=[["RelativeSize","RectTransform","num",2,false,0.01],["RelativeOffset","RectTransform","num",2,false,0.01],["AbsoluteOffset","RectTransform","num",2,true,1],["ScreenSpaceOffset","RectTransform","num",2,true,1],["NonScaledSize","RectTransform","num",2,true,1],["MinSize","RectTransform","num",2,true,1],["MaxSize","RectTransform","num",2,true,1],["Anchor","RectTransform","enum"],["Pivot","RectTransform","enum"],["Visible","GUIComponent","bool"],["IgnoreLayoutGroups","GUIComponent","bool"],["Color","GUIComponent","num",4,true,5]]
-      .concat(/TextBlock|Button|TickBox|TextBox/.test(n.t)?[["Text","Текст","text"]]:[])
+      .concat(/TextBlock|Button|TickBox|TextBox/.test(n.t)?[["Text","Text","text"]]:[])
       .concat(isT?[["TextScale","GUITextBlock","num",1,false,0.05],["Font","GUITextBlock","font"],["TextAlignment","GUITextBlock","enum"],["TextColor","GUITextBlock","num",4,true,5],["Padding","GUITextBlock","num",4,false,1]]:[]);
     const anchors=["TopLeft","TopCenter","TopRight","CenterLeft","Center","CenterRight","BottomLeft","BottomCenter","BottomRight"];
     return {id:i,type:n.t,label:n.t+(n.u?" #"+n.u:"")+(n.s?` "${n.s}"`:""),path:"GUIFrame/…/"+n.t,rect:n.r.slice(),parentRect:n.par?n.par.r.slice():[0,0,W,H],inLayout:!!n.lg,added:!!n.add,edited:from.has(i),
@@ -1410,8 +1643,9 @@ function makeMock(){
     async set(i,nm,val){ touch(i,nm,val); return P(i); },
     async rect(i,r){ const n=get(i); const dx=r.x-n.r[0], dy=r.y-n.r[1]; const mv=(m)=>{ m.r[0]+=dx; m.r[1]+=dy; (m.c||[]).forEach(mv); }; if(!n.lg) mv(n); n.r[2]=r.w; n.r[3]=r.h; touch(i,"AbsoluteOffset",`${dx},${dy}`); return P(i); },
     async revert(i){ const f=from.get(i)||{}; const v=pfor(get(i)); Object.assign(v,f); from.delete(i); ver++; return P(i); },
+    async lang(){ return {ok:true}; },
     async select(){ return {ok:true}; }, async hover(){ return {ok:true}; }, async input(ev){ (window.__mockInput=window.__mockInput||[]).push(...ev); return {ok:true}; },
-    async kinds(){ return [{type:"GUIFrame",label:"Рамка"},{type:"GUITextBlock",label:"Текст"},{type:"GUIButton",label:"Кнопка"}]; },
+    async kinds(){ return [{type:"GUIFrame",label:"Frame"},{type:"GUITextBlock",label:"Text"},{type:"GUIButton",label:"Button"}]; },
     async add(parent,type){ const pn=get(parent); const pr=pn.r; const w=Math.round(pr[2]*0.3), h=Math.round(pr[3]*0.1); const nn={i:id++,t:type,r:[pr[0]+(pr[2]-w)/2|0,pr[1]+(pr[3]-h)/2|0,w,h],add:true,u:"uidt-"+Math.random().toString(16).slice(2,10),s:type==="GUIFrame"?undefined:"Новый текст",par:pn}; (pn.c=pn.c||[]).push(nn); all.push(nn); ver++; return P(nn.i); },
     async remove(i){ const n=get(i); const pn=n.par; pn.c=pn.c.filter(c=>c!==n); all.splice(all.indexOf(n),1); ver++; return {ok:true,parent:pn.i}; },
     async exportAll(){ return {ok:true,count:edits.length,file:"(mock) edits.json"}; },
@@ -1424,8 +1658,9 @@ function makeMock(){
 // ============================================================ старт
 $("bLive").classList.toggle("on", S.live); $("bBoxes").classList.toggle("on", S.boxes); $("bBoxm").classList.toggle("on", S.boxm);
 renderProps(); applyView(); poll(); shotLoop();
+applyLang();
 // захват окна браузер разрешает только по клику, поэтому стартуем с потока
-setSource(S.prefSource==="shot" ? "shot" : "stream", S.prefSource==="window" ? "Нажмите «Окно», чтобы снова захватить окно игры (браузер спросит разрешение)" : undefined);
+setSource(S.prefSource==="shot" ? "shot" : "stream", S.prefSource==="window" ? T("Press «Window» to capture the game window again (the browser will ask for permission)") : undefined);
 </script>
 </body>
 </html>

@@ -43,6 +43,7 @@ public static class Api
             w.WriteNumber("w", GameMain.GraphicsWidth);
             w.WriteNumber("h", GameMain.GraphicsHeight);
             w.WriteNumber("edits", Store.Edits.Count);
+            w.WriteString("lang", Lang.Current);
             if (version == knownVersion) { w.WriteBoolean("same", true); }
             else
             {

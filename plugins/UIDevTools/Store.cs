@@ -253,7 +253,7 @@ public static class Store
             sb.Append(UIDevTools.Added.CreationCode(added));   // элемент создан в редакторе: сначала его создание
         }
         else { sb.Append("// ").Append(e.Screen).Append(": ").Append(e.Path).Append('\n'); }
-        if (e.Text != null) { sb.Append("// текст: \"").Append(e.Text).Append("\"\n"); }
+        if (e.Text != null) { sb.Append("// text: \"").Append(e.Text).Append("\"\n"); }
         foreach (var kv in e.Props) { sb.Append("// ").Append(kv.Key).Append(": ").Append(kv.Value.From).Append(" -> ").Append(kv.Value.To).Append('\n'); }
         foreach (var line in CodeFor(e)) { sb.Append(line).Append('\n'); }
         return sb.ToString();

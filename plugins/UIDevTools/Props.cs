@@ -220,7 +220,7 @@ public static class Props
         // ---------------- текст (у всех элементов с надписью)
         All.Add(new Prop
         {
-            Name = "Text", Group = "Текст", Kind = PropKind.Text,
+            Name = "Text", Group = "Text", Kind = PropKind.Text,
             AppliesTo = c => c is GUITextBlock or GUIButton or GUITextBox or GUITickBox,
             Get = c => c switch
             {

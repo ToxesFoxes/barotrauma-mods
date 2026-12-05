@@ -296,6 +296,12 @@ public static class Server
                 }).ToList())));
                 return;
 
+            case "/api/lang":
+                string newLang = req.GetProperty("lang").GetString() ?? "en";
+                OnMain(() => { Lang.Set(newLang); Inspector.LanguageChanged(); return 0; });
+                Respond(s, 200, J, Json(new { lang = Lang.Current }));
+                return;
+
             case "/api/kinds":
                 Respond(s, 200, J, Json(Added.Kinds.Select(k => new { type = k.Type, label = k.Label }).ToList()));
                 return;
@@ -305,7 +311,7 @@ public static class Server
                 string atype = req.GetProperty("type").GetString()!;
                 Respond(s, 200, J, OnMain(() =>
                 {
-                    var parent = ById(apid) ?? throw new Exception("родитель пропал (выберите заново)");
+                    var parent = ById(apid) ?? throw new Exception(Lang.L("the parent is gone (select it again)", "родитель пропал (выберите заново)"));
                     var c = Added.Create(parent, atype);
                     return Api.Props(IdOf(c));
                 }));
@@ -315,7 +321,7 @@ public static class Server
                 int rid = req.GetProperty("id").GetInt32();
                 Respond(s, 200, J, OnMain(() =>
                 {
-                    var c = ById(rid) ?? throw new Exception("элемент пропал");
+                    var c = ById(rid) ?? throw new Exception(Lang.L("the element is gone", "элемент пропал"));
                     int parentId = c.Parent != null ? IdOf(c.Parent) : 0;
                     Added.Remove(c);
                     return Json(new { ok = true, parent = parentId });

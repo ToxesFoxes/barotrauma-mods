@@ -116,7 +116,7 @@ public static class Inspector
             else if (PlayerInput.SecondaryMouseButtonClicked())
             {
                 PickMode = false;
-                SetStatus("Pick cancelled");
+                SetStatus(Lang.L("Pick cancelled", "Выбор отменён"));
             }
         }
         else if (GUI.MouseOn is GUIComponent m && treeList != null && treeList.Content.IsParentOf(m))
@@ -181,7 +181,7 @@ public static class Inspector
         {
             Open = !Open;
             PickMode = Open;
-            if (Open) { SetStatus("Pick mode: hover, wheel = depth, click = select, RMB = cancel"); }
+            if (Open) { SetPickMode(true); }
             else { hovered = null; }
         }
         else if (Open && ctrlShift && PlayerInput.KeyHit(Keys.C))
@@ -298,31 +298,36 @@ public static class Inspector
             Stretch = true,
             AbsoluteSpacing = 3
         };
-        new GUITextBlock(new RectTransform(new Vector2(0.2f, 1f), header.RectTransform), "UI DevTools",
+        new GUITextBlock(new RectTransform(new Vector2(0.14f, 1f), header.RectTransform), "UI DevTools",
             textColor: new Color(255, 160, 40), font: GUIStyle.SubHeadingFont);
-        Button(header, 0.12f, "Pick", "Режим выбора (Ctrl+Shift+C)", () => SetPickMode(true));
-        Button(header, 0.13f, "Parent", "Выбрать родителя", () => { if (selected?.Parent != null) { pendingSelect = selected.Parent; } });
-        Button(header, 0.13f, "Revert", "Вернуть исходные значения выбранного элемента", RevertSelected);
-        Button(header, 0.13f, "Export", "Записать правки в edits.json", Export);
-        Button(header, 0.1f, "Web", "Открыть браузерный редактор", OpenWeb);
-        Button(header, 0.08f, "<>", "Перенести панель на другую сторону", () =>
+        Button(header, 0.12f, Lang.L("Pick", "Выбор"), Lang.L("Pick mode (Ctrl+Shift+C)", "Режим выбора (Ctrl+Shift+C)"), () => SetPickMode(true));
+        Button(header, 0.13f, Lang.L("Parent", "Родитель"), Lang.L("Select the parent", "Выбрать родителя"), () => { if (selected?.Parent != null) { pendingSelect = selected.Parent; } });
+        Button(header, 0.13f, Lang.L("Revert", "Откат"), Lang.L("Restore the original values of the selected element", "Вернуть исходные значения выбранного элемента"), RevertSelected);
+        Button(header, 0.13f, Lang.L("Export", "Экспорт"), Lang.L("Write edits to edits.json", "Записать правки в edits.json"), Export);
+        Button(header, 0.1f, "Web", Lang.L("Open the browser editor", "Открыть браузерный редактор"), OpenWeb);
+        Button(header, 0.06f, Lang.Ru ? "RU" : "EN", Lang.L("Language: English / Russian", "Язык: английский / русский"), () =>
+        {
+            Lang.Set(Lang.Ru ? "en" : "ru");
+            builtW = 0;   // пересобрать панель на новом языке
+        });
+        Button(header, 0.08f, "<>", Lang.L("Move the panel to the other side", "Перенести панель на другую сторону"), () =>
         {
             panelLeft = !panelLeft;
             panel!.RectTransform.AbsoluteOffset = PanelPos(panel.Rect.Width);
         });
-        Button(header, 0.07f, "X", "Закрыть (F12)", () => { Open = false; PickMode = false; });
+        Button(header, 0.07f, "X", Lang.L("Close (F12)", "Закрыть (F12)"), () => { Open = false; PickMode = false; });
 
         autoTick = new GUITickBox(Row(content, 0.025f, rowH),
-            "Apply saved edits on every screen (user styles)", font: GUIStyle.SmallFont)
+            Lang.L("Apply saved edits on every screen (user styles)", "Применять сохранённые правки на каждом экране (свои стили)"), font: GUIStyle.SmallFont)
         {
             Selected = Store.AutoApply,
-            ToolTip = "Каждые полсекунды находить элементы из edits.json по пути и выставлять им сохранённые значения",
+            ToolTip = Lang.L("Every half second, find the elements from edits.json by path and set their saved values", "Каждые полсекунды находить элементы из edits.json по пути и выставлять им сохранённые значения"),
             OnSelected = tb =>
             {
                 if (suppress) { return true; }
                 Store.AutoApply = tb.Selected;
                 Store.Save();
-                SetStatus(Store.AutoApply ? "Auto-apply ON (saved to edits.json)" : "Auto-apply OFF");
+                SetStatus(Store.AutoApply ? Lang.L("Auto-apply ON (saved to edits.json)", "Автоприменение ВКЛ (записано в edits.json)") : Lang.L("Auto-apply OFF", "Автоприменение ВЫКЛ"));
                 return true;
             }
         };
@@ -330,7 +335,7 @@ public static class Inspector
         infoText = new GUITextBlock(Row(content, 0.09f, rowH * 4), "",
             font: GUIStyle.SmallFont, wrap: true) { TextColor = new Color(200, 210, 220) };
 
-        new GUITextBlock(Row(content, 0.025f, rowH), "Tree (parents / selected / children)",
+        new GUITextBlock(Row(content, 0.025f, rowH), Lang.L("Tree (parents / selected / children)", "Дерево (родители / выбранный / дети)"),
             font: GUIStyle.SmallFont) { TextColor = new Color(120, 180, 255) };
         treeList = new GUIListBox(new RectTransform(new Vector2(1f, 0.30f), content.RectTransform))
         {
@@ -342,7 +347,7 @@ public static class Inspector
         };
 
         new GUITextBlock(Row(content, 0.025f, rowH),
-            "Properties (Up/Down or wheel = step, Shift x10, Ctrl x0.1)", font: GUIStyle.SmallFont)
+            Lang.L("Properties (Up/Down or wheel = step, Shift x10, Ctrl x0.1)", "Свойства (Вверх/Вниз или колесо = шаг, Shift x10, Ctrl x0.1)"), font: GUIStyle.SmallFont)
         { TextColor = new Color(120, 180, 255) };
         propsList = new GUIListBox(new RectTransform(new Vector2(1f, 0.44f), content.RectTransform))
         {
@@ -371,6 +376,9 @@ public static class Inspector
         };
     }
 
+    /// <summary>Язык сменили в браузере - пересобрать панель на следующем кадре.</summary>
+    public static void LanguageChanged() => builtW = 0;
+
     /// <summary>Выбор из браузерного редактора.</summary>
     public static void ExternalSelect(GUIComponent? c)
     {
@@ -380,19 +388,19 @@ public static class Inspector
 
     private static void OpenWeb()
     {
-        if (Server.Port == 0) { SetStatus("Web server is not running"); return; }
+        if (Server.Port == 0) { SetStatus(Lang.L("Web server is not running", "Веб-сервер не запущен")); return; }
         try
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Server.Url) { UseShellExecute = true });
-            SetStatus("Opened " + Server.Url);
+            SetStatus(Lang.L("Opened ", "Открыто: ") + Server.Url);
         }
-        catch (Exception e) { SetStatus("Can't open browser: " + e.Message); }
+        catch (Exception e) { SetStatus(Lang.L("Can't open browser: ", "Не удалось открыть браузер: ") + e.Message); }
     }
 
     private static void SetPickMode(bool on)
     {
         PickMode = on;
-        SetStatus(on ? "Pick mode: hover, wheel = depth, click = select, RMB = cancel" : "Pick mode off");
+        SetStatus(on ? Lang.L("Pick mode: hover, wheel = depth, click = select, RMB = cancel", "Режим выбора: наведение, колесо = глубина, клик = выбрать, ПКМ = отмена") : Lang.L("Pick mode off", "Режим выбора выключен"));
     }
 
     private static void SetStatus(string s)
@@ -411,7 +419,7 @@ public static class Inspector
         RebuildTree();
         RebuildProps();
         UpdateInfo();
-        SetStatus($"Selected {Label(c, false)}");
+        SetStatus(Lang.L("Selected ", "Выбран ") + Label(c, false));
     }
 
     public static string Label(GUIComponent c, bool withRect)
@@ -435,16 +443,16 @@ public static class Inspector
         if (infoText == null) { return; }
         if (selected == null)
         {
-            infoText.Text = "Nothing selected. Press Pick and click an element.";
+            infoText.Text = Lang.L("Nothing selected. Press Pick and click an element.", "Ничего не выбрано. Нажмите «Выбор» и кликните элемент.");
             return;
         }
         var r = selected.Rect;
         var rt = selected.RectTransform;
-        string edited = Store.Find(selected) is ElementEdit e ? $"   edited: {e.Props.Count}" : "";
+        string edited = Store.Find(selected) is ElementEdit e ? $"   {Lang.L("edited", "правок")}: {e.Props.Count}" : "";
         infoText.Text =
-            $"{Label(selected, true)}{(selectionAttached ? "" : "   (NOT ON SCREEN - re-pick)")}{edited}\n" +
-            $"Rect {r.X},{r.Y} {r.Width}x{r.Height}   Scale {rt.Scale.X:0.##}   Screen {Store.ScreenName()}\n" +
-            $"Path {Store.PathOf(selected)}";
+            $"{Label(selected, true)}{(selectionAttached ? "" : Lang.L("   (NOT ON SCREEN - re-pick)", "   (НЕТ НА ЭКРАНЕ - выберите заново)"))}{edited}\n" +
+            $"Rect {r.X},{r.Y} {r.Width}x{r.Height}   {Lang.L("Scale", "Масштаб")} {rt.Scale.X:0.##}   {Lang.L("Screen", "Экран")} {Store.ScreenName()}\n" +
+            $"{Lang.L("Path", "Путь")} {Store.PathOf(selected)}";
     }
 
     // ================================================================== дерево
@@ -710,7 +718,7 @@ public static class Inspector
         RefreshFields(true);
         RebuildTree();
         UpdateInfo();
-        SetStatus(n > 0 ? $"Reverted {n} propert{(n == 1 ? "y" : "ies")}" : "Nothing to revert");
+        SetStatus(n > 0 ? Lang.L($"Reverted {n} propert{(n == 1 ? "y" : "ies")}", $"Возвращено свойств: {n}") : Lang.L("Nothing to revert", "Нечего возвращать"));
     }
 
     private static void Export()
@@ -718,9 +726,9 @@ public static class Inspector
         if (Store.Save())
         {
             int props = Store.Edits.Sum(e => e.Props.Count);
-            SetStatus($"Exported {Store.Edits.Count} element(s), {props} value(s) -> edits.json");
+            SetStatus(Lang.L($"Exported {Store.Edits.Count} element(s), {props} value(s) -> edits.json", $"Экспорт: элементов {Store.Edits.Count}, значений {props} -> edits.json"));
             Plugin.Log($"[UIDevTools] exported {Store.Edits.Count} element(s) to {Store.FilePath}", false);
         }
-        else { SetStatus("Export failed, see console"); }
+        else { SetStatus(Lang.L("Export failed, see console", "Экспорт не удался, см. консоль")); }
     }
 }

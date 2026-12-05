@@ -33,13 +33,13 @@ public static class Added
     /// <summary>Типы, которые умеет создавать редактор, и разумные начальные значения.</summary>
     public static readonly (string Type, string Label, string? Style, string? Text, float W, float H)[] Kinds =
     {
-        ("GUIFrame", "Рамка", "InnerFrame", null, 0.4f, 0.3f),
-        ("GUITextBlock", "Текст", null, "Новый текст", 0.3f, 0.08f),
-        ("GUIButton", "Кнопка", "GUIButtonSmall", "Кнопка", 0.25f, 0.08f),
-        ("GUILayoutGroup", "Раскладка", null, null, 0.5f, 0.2f),
-        ("GUIListBox", "Список", null, null, 0.4f, 0.4f),
-        ("GUITextBox", "Поле ввода", null, "", 0.3f, 0.08f),
-        ("GUITickBox", "Галка", null, "Галка", 0.3f, 0.06f),
+        ("GUIFrame", "Frame", "InnerFrame", null, 0.4f, 0.3f),
+        ("GUITextBlock", "Text", null, "New text", 0.3f, 0.08f),
+        ("GUIButton", "Button", "GUIButtonSmall", "Button", 0.25f, 0.08f),
+        ("GUILayoutGroup", "Layout", null, null, 0.5f, 0.2f),
+        ("GUIListBox", "List", null, null, 0.4f, 0.4f),
+        ("GUITextBox", "Text box", null, "", 0.3f, 0.08f),
+        ("GUITickBox", "Tick box", null, "Tick box", 0.3f, 0.06f),
     };
 
     public static bool IsAdded(GUIComponent c) => c.UserData is string s && s.StartsWith(AddedElement.Prefix);
@@ -91,7 +91,7 @@ public static class Added
 
     public static void Remove(GUIComponent c)
     {
-        var a = Find(c) ?? throw new Exception("можно удалять только элементы, добавленные в редакторе");
+        var a = Find(c) ?? throw new Exception(Lang.L("only elements added in the editor can be deleted", "можно удалять только элементы, добавленные в редакторе"));
         var parent = c.Parent;
         parent?.RemoveChild(c);
         if (parent != null) { Props.MarkLayoutDirty(parent); }
@@ -133,7 +133,7 @@ public static class Added
             _ => $"new GUIFrame({rt}, style: {Quote(a.Style ?? "InnerFrame")})",
         };
         var sb = new StringBuilder();
-        sb.Append("// ").Append(a.Screen).Append(": добавить под ").Append(a.ParentPath).Append('\n');
+        sb.Append("// ").Append(a.Screen).Append(": add under ").Append(a.ParentPath).Append('\n');
         sb.Append("var c = ").Append(ctor).Append(";\n");
         return sb.ToString();
     }
