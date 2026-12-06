@@ -57,7 +57,9 @@ public static class Store
 
     // ------------------------------------------------------------------ путь к элементу
 
-    public static string ScreenName() => Screen.Selected?.GetType().Name ?? "";
+    /// <summary>Standalone-редактор задаёт своё имя «экрана».</summary>
+    public static string? ScreenOverride;
+    public static string ScreenName() => ScreenOverride ?? Screen.Selected?.GetType().Name ?? "";
 
     /// <summary>UserData, если это что-то короткое и стабильное (строка, идентификатор, перечисление, число).</summary>
     public static string? UserDataKey(GUIComponent c)

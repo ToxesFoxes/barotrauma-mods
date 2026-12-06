@@ -200,7 +200,10 @@ public static class Inspector
 
     // ================================================================== выбор элемента под курсором
 
-    public static List<GUIComponent> UpdateList() =>
+    /// <summary>Standalone-редактор подставляет сюда своё дерево (в игре - список обновления GUI).</summary>
+    public static Func<List<GUIComponent>>? UpdateListOverride;
+
+    public static List<GUIComponent> UpdateList() => UpdateListOverride?.Invoke() ??
         updateListField?.GetValue(null) as List<GUIComponent> ?? new List<GUIComponent>();
 
     public static List<GUIComponent> Roots()

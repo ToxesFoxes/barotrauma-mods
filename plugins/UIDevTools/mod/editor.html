@@ -146,9 +146,10 @@ select.sel:focus{border-color:var(--accent)}
 <body>
 <div id="app">
   <div id="top">
-    <span class="logo">UI DEVTOOLS</span><span class="chip" title="Editor version">v15</span>
+    <span class="logo">UI DEVTOOLS</span><span class="chip" title="Editor version">v17</span>
     <span class="chip"><span class="dot" id="conn"></span><span id="connText">connecting…</span></span>
     <span class="chip" id="screenChip">—</span>
+    <select id="canvasSize" class="sel" style="width:auto;height:26px;display:none" title="Canvas resolution (standalone editor)"><option value="3440x1440">3440×1440</option><option value="2560x1440">2560×1440</option><option value="1920x1080">1920×1080</option><option value="1280x720">1280×720</option><option value="custom">…</option></select>
     <div class="sep"></div>
     <button class="tb" id="bUndo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
     <button class="tb" id="bRedo" title="Redo (Ctrl+Shift+Z / Ctrl+Y)" disabled>↷ Redo</button>
@@ -459,6 +460,7 @@ const api = MOCK ? makeMock() : {
   async remove(id){ return postJson("/api/remove", {id}); },
   async lang(l){ return postJson("/api/lang", {lang:l}); },
   async relayout(id){ return postJson("/api/relayout", {id}); },
+  async canvas(w, h){ return postJson("/api/canvas", {w, h}); },
   async elementPng(id, margin){ const r = await fetch(`/api/elementpng?id=${id}&margin=${margin}&t=${Date.now()}`); if(!r.ok) throw new Error((await r.text()).slice(0,200)); return URL.createObjectURL(await r.blob()); },
   async shot(step){ const r = await fetch(`/api/shot?step=${step||1}&t=${Date.now()}`); if(!r.ok) throw new Error(await r.text()); return URL.createObjectURL(await r.blob()); },
   async input(events){ return postJson("/api/input", {events}); }
@@ -535,6 +537,8 @@ async function poll(){
       renderLayers(); renderOverlay();
       if (S.sel) refreshProps(true);
     }
+    if ((st.mode||"game")!==S.mode) applyMode(st.mode||"game");
+    if (S.mode==="standalone") syncCanvasSize(st.w, st.h);
     if (st.lang && st.lang!==LANG && Date.now()-langChangedAt>3000) setLang(st.lang, true);   // язык общий с панелью в игре
     if (st.sel && st.sel!==S.gameSel){ S.gameSel=st.sel; if (st.sel!==S.sel) select(st.sel, {fromGame:true}); }
     if (!S.fitted) fit();
@@ -544,7 +548,7 @@ async function poll(){
 function setConn(ok, err){
   S.connected=ok;
   $("conn").className = "dot " + (ok ? "on" : "err");
-  $("connText").textContent = ok ? (MOCK ? "mock" : T("game")) : T("no connection");
+  $("connText").textContent = ok ? (MOCK ? "mock" : S.mode==="standalone" ? "standalone" : T("game")) : T("no connection");
   if (!ok) status(T("No connection to the game: {0} — is the game running with the UI DevTools mod?", err||""), true);
   $("hint").innerHTML = ok ? "" : `<b>${T("No connection to the game")}</b><br>${T("Start Barotrauma with the UI DevTools mod")}<br>${T("and open")} http://127.0.0.1:7878`;
 }
@@ -1560,6 +1564,36 @@ $("bRevert").onclick=async()=>{ if(!S.sel) return; const before=snapshot(); try{
 $("bExport").onclick=doExport;
 $("bRelayout").onclick=async()=>{ try{ await api.relayout(S.sel||0); S.v=-1; shotSoon(); if (S.sel) refreshProps(); status(S.sel ? T("Layout of the selected element recalculated") : T("Layout of the whole screen recalculated")); }catch(e){ status(e.message, true); } };
 Object.assign(RU, { "Recalculate the layout to the end: the selected element or the whole screen (GUILayoutGroup, lists, sizes)": "Пересчитать вёрстку до конца: выбранный элемент или весь экран (GUILayoutGroup, списки, размеры)", "⟳ Layout": "⟳ Вёрстка", "Layout of the selected element recalculated": "Вёрстка выбранного элемента пересчитана", "Layout of the whole screen recalculated": "Вёрстка всего экрана пересчитана" });
+
+// ---------------- standalone: редактор без игры (пустой холст, своё разрешение)
+S.mode = "";
+function applyMode(mode){
+  S.mode = mode; setConn(S.connected);
+  const sa = mode==="standalone";
+  $("canvasSize").style.display = sa ? "" : "none";
+  $("bPlay").style.display = sa ? "none" : "";               // игры нет - управлять нечем
+  $("srcWindow").style.display = sa ? "none" : "";           // и захватывать нечего
+  if (sa && S.play) togglePlay(false);
+  if (sa && S.source==="window") setSource("stream");
+  if (sa) status(T("Standalone editor: an empty canvas without the game. Select the canvas and press «＋ Add»"));
+}
+function syncCanvasSize(w, h){
+  const sel=$("canvasSize"), v=`${w}x${h}`;
+  if (document.activeElement===sel) return;
+  if (![...sel.options].some(o=>o.value===v)){ const o=document.createElement("option"); o.value=v; o.textContent=`${w}×${h}`; sel.insertBefore(o, sel.lastElementChild); }
+  sel.value=v;
+}
+$("canvasSize").onchange=async e=>{
+  let v=e.target.value;
+  if (v==="custom"){ v=(prompt(T("Canvas size, e.g. 3840x1600"), `${S.W}x${S.H}`)||"").trim().toLowerCase().replace("×","x"); }
+  const m=/^(\d{3,4})x(\d{3,4})$/.exec(v); if (!m){ syncCanvasSize(S.W, S.H); return; }
+  try{ await api.canvas(+m[1], +m[2]); S.fitted=false; S.v=-1; status(T("Canvas: {0}×{1}", m[1], m[2])); }catch(err){ status(err.message, true); }
+};
+Object.assign(RU, {
+  "Canvas resolution (standalone editor)": "Разрешение холста (standalone-редактор)",
+  "Standalone editor: an empty canvas without the game. Select the canvas and press «＋ Add»": "Standalone-редактор: пустой холст без игры. Выберите холст и нажмите «＋ Добавить»",
+  "Canvas size, e.g. 3840x1600": "Размер холста, например 3840x1600", "Canvas: {0}×{1}": "Холст: {0}×{1}"
+});
 $("bHelp").onclick=toggleHelp;
 
 // ---------------- смена языка: статичную разметку переводим обходом, динамику - перерисовкой
@@ -1668,6 +1702,7 @@ function makeMock(){
     async revert(i){ const f=from.get(i)||{}; const v=pfor(get(i)); Object.assign(v,f); from.delete(i); ver++; return P(i); },
     async lang(){ return {ok:true}; },
     async relayout(){ return {ok:true}; },
+    async canvas(){ return {ok:true}; },
     async elementPng(i){ const n=get(i); const c=document.createElement("canvas"); c.width=n.r[2]+16; c.height=n.r[3]+16; const g=c.getContext("2d"); g.fillStyle="#2a3b33"; g.fillRect(8,8,n.r[2],n.r[3]); g.strokeStyle="#6a9"; g.strokeRect(8.5,8.5,n.r[2]-1,n.r[3]-1); if(n.s){ g.fillStyle="#d8e0dc"; g.font="28px Segoe UI"; g.textBaseline="middle"; g.fillText(n.s,16,8+n.r[3]/2); } return c.toDataURL("image/png"); },
     async select(){ return {ok:true}; }, async hover(){ return {ok:true}; }, async input(ev){ (window.__mockInput=window.__mockInput||[]).push(...ev); return {ok:true}; },
     async kinds(){ return [{type:"GUIFrame",label:"Frame"},{type:"GUITextBlock",label:"Text"},{type:"GUIButton",label:"Button"}]; },

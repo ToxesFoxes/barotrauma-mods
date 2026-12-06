@@ -25,6 +25,10 @@ public static class Server
 {
     public const int BasePort = 7878;
     public static int Port { get; private set; }
+    /// <summary>"game" - плагин в игре, "standalone" - отдельный редактор без игры.</summary>
+    public static string Mode = "game";
+    /// <summary>Standalone: сменить разрешение холста (ширина, высота). В игре не задано.</summary>
+    public static Action<int, int>? ResizeCanvas;
     public static string Url => $"http://127.0.0.1:{Port}/";
 
     private static TcpListener? listener;
@@ -338,6 +342,16 @@ public static class Server
                     var c = ById(cid) ?? throw new Exception("element is gone (re-select)");
                     var e = Store.Find(c);
                     return Json(new { code = e == null ? "" : Store.Snippet(e) });
+                }));
+                return;
+
+            case "/api/canvas":
+                int cw = Math.Clamp(req.GetProperty("w").GetInt32(), 320, 7680), ch = Math.Clamp(req.GetProperty("h").GetInt32(), 240, 4320);
+                Respond(s, 200, J, OnMain(() =>
+                {
+                    if (ResizeCanvas == null) { throw new Exception(Lang.L("the canvas size can only be changed in the standalone editor", "размер холста меняется только в standalone-редакторе")); }
+                    ResizeCanvas(cw, ch);
+                    return Json(new { ok = true, w = cw, h = ch });
                 }));
                 return;
 

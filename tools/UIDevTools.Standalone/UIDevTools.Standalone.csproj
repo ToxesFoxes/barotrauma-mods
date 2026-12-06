@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Standalone-редактор интерфейса Barotrauma: тот же браузерный редактор UIDevTools, но без запущенной игры.
+    Это утилита, не мод: в LocalMods не копируется (NoDeploy).
+    Во время работы загружает Barotrauma.dll и библиотеки установленной игры из BaroDir (Directory.Build.props).
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>UIDevTools.Standalone</AssemblyName>
+    <RootNamespace>UIDevTools.Standalone</RootNamespace>
+    <Version>1.0.0</Version>
+    <Company>ToxesFoxes</Company>
+    <Product>UI DevTools Standalone</Product>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <NoDeploy>true</NoDeploy>
+    <!-- игра везёт System.Reflection.Metadata / Immutable 9.0 при SDK 8.0 -->
+    <NoWarn>$(NoWarn);MSB3277</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- путь к игре по умолчанию для запуска; можно переопределить ключом -baro или переменной BAROTRAUMA_DIR -->
+    <AssemblyMetadata Include="BaroDir" Value="$(BaroDir)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Barotrauma"><HintPath>$(BaroDir)\Barotrauma.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BarotraumaCore"><HintPath>$(BaroDir)\BarotraumaCore.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(BaroDir)\0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="MonoGame.Framework"><HintPath>$(BaroDir)\MonoGame.Framework.Windows.NetStandard.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="XNATypes"><HintPath>$(BaroDir)\XNATypes.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Farseer.NetStandard"><HintPath>$(BaroDir)\Farseer.NetStandard.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Lidgren.NetStandard"><HintPath>$(BaroDir)\Lidgren.NetStandard.dll</HintPath><Private>false</Private></Reference>
+    <!-- Barotrauma.dll собрана с System.Collections.Immutable 9.0 (лежит в папке игры), а .NET 8 даёт 8.0 -
+         кладём 9.0 рядом с exe, чтобы среда выбрала её -->
+    <Reference Include="System.Collections.Immutable"><HintPath>$(BaroDir)\System.Collections.Immutable.dll</HintPath><Private>true</Private></Reference>
+  </ItemGroup>
+
+  <!-- общий код редактора - те же файлы, что у плагина, без копий -->
+  <ItemGroup>
+    <Compile Include="..\..\plugins\UIDevTools\Added.cs" Link="Shared\Added.cs" />
+    <Compile Include="..\..\plugins\UIDevTools\Api.cs" Link="Shared\Api.cs" />
+    <Compile Include="..\..\plugins\UIDevTools\Frames.cs" Link="Shared\Frames.cs" />
+    <Compile Include="..\..\plugins\UIDevTools\Inspector.cs" Link="Shared\Inspector.cs" />
+    <Compile Include="..\..\plugins\UIDevTools\Lang.cs" Link="Shared\Lang.cs" />
+    <Compile Include="..\..\plugins\UIDevTools\Png.cs" Link="Shared\Png.cs" />
+    <Compile Include="..\..\plugins\UIDevTools\Props.cs" Link="Shared\Props.cs" />
+    <Compile Include="..\..\plugins\UIDevTools\Remote.cs" Link="Shared\Remote.cs" />
+    <Compile Include="..\..\plugins\UIDevTools\Server.cs" Link="Shared\Server.cs" />
+    <Compile Include="..\..\plugins\UIDevTools\Store.cs" Link="Shared\Store.cs" />
+    <Compile Include="..\..\shared\UiLayout.cs" Link="Shared\UiLayout.cs" />
+    <None Include="..\..\plugins\UIDevTools\mod\editor.html" Link="editor.html" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

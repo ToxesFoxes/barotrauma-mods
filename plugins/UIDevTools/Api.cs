@@ -44,6 +44,7 @@ public static class Api
             w.WriteNumber("h", GameMain.GraphicsHeight);
             w.WriteNumber("edits", Store.Edits.Count);
             w.WriteString("lang", Lang.Current);
+            w.WriteString("mode", Server.Mode);
             if (version == knownVersion) { w.WriteBoolean("same", true); }
             else
             {
