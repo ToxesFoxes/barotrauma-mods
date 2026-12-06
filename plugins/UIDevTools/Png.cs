@@ -11,7 +11,7 @@ public static class Png
 
     /// <param name="rgba">пиксели построчно сверху вниз, 4 байта на пиксель</param>
     /// <param name="step">1 - полный размер, 2 - каждый второй пиксель</param>
-    public static byte[] Encode(byte[] rgba, int width, int height, int step = 1)
+    public static byte[] Encode(byte[] rgba, int width, int height, int step = 1, bool keepAlpha = false)
     {
         int w = width / step, h = height / step;
         using var ms = new MemoryStream();
@@ -37,12 +37,12 @@ public static class Png
                     for (int x = 0; x < w; x++)
                     {
                         int s = src + x * step * 4, d = 1 + x * 4;
-                        byte r = rgba[s], g = rgba[s + 1], b = rgba[s + 2];
+                        byte r = rgba[s], g = rgba[s + 1], b = rgba[s + 2], a = keepAlpha ? rgba[s + 3] : (byte)255;
                         line[d] = (byte)(r - prevR);
                         line[d + 1] = (byte)(g - prevG);
                         line[d + 2] = (byte)(b - prevB);
-                        line[d + 3] = (byte)(255 - prevA);
-                        prevR = r; prevG = g; prevB = b; prevA = 255;
+                        line[d + 3] = (byte)(a - prevA);
+                        prevR = r; prevG = g; prevB = b; prevA = a;
                     }
                     z.Write(line, 0, line.Length);
                 }

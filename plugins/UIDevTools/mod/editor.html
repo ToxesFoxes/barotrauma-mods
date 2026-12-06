@@ -146,7 +146,7 @@ select.sel:focus{border-color:var(--accent)}
 <body>
 <div id="app">
   <div id="top">
-    <span class="logo">UI DEVTOOLS</span><span class="chip" title="Editor version">v13</span>
+    <span class="logo">UI DEVTOOLS</span><span class="chip" title="Editor version">v14</span>
     <span class="chip"><span class="dot" id="conn"></span><span id="connText">connecting…</span></span>
     <span class="chip" id="screenChip">—</span>
     <div class="sep"></div>
@@ -457,6 +457,7 @@ const api = MOCK ? makeMock() : {
   async add(parent, type){ return postJson("/api/add", {parent, type}); },
   async remove(id){ return postJson("/api/remove", {id}); },
   async lang(l){ return postJson("/api/lang", {lang:l}); },
+  async elementPng(id, margin){ const r = await fetch(`/api/elementpng?id=${id}&margin=${margin}&t=${Date.now()}`); if(!r.ok) throw new Error((await r.text()).slice(0,200)); return URL.createObjectURL(await r.blob()); },
   async shot(step){ const r = await fetch(`/api/shot?step=${step||1}&t=${Date.now()}`); if(!r.ok) throw new Error(await r.text()); return URL.createObjectURL(await r.blob()); },
   async input(events){ return postJson("/api/input", {events}); }
 };
@@ -978,7 +979,7 @@ function renderProps(){
   const P=S.props;
   if (!P){ propsEl.innerHTML = `<div class="sec"><div class="title" style="color:var(--dim)">${T("Nothing selected")}</div><div class="warn" style="color:var(--dim)">${T("Click an element on the canvas or in the layers.")}<br>${T("In the game: F12 → a click selects here too.")}</div></div>` + editsSection(); loadEdits(); return; }
   const [x,y,w,h]=P.rect;
-  let html = `<div class="sec">${S.multi.size ? `<div class="warn" style="color:var(--sel);margin:0 0 6px">${T("Selected: {0} el. — properties of the primary one; drag any selected element or press arrows to move them all. Esc keeps one", selectedIds().length)}</div>` : ""}<div class="title">${esc(P.label)}</div><div class="path" title="${T("Copy path")}">${esc(P.path)}</div>`+
+  let html = `<div class="sec">${S.multi.size ? `<div class="warn" style="color:var(--sel);margin:0 0 6px">${T("Selected: {0} el. — properties of the primary one; drag any selected element or press arrows to move them all. Esc keeps one", selectedIds().length)}</div>` : ""}<div class="title" style="display:flex;gap:6px;align-items:flex-start"><span style="flex:1">${esc(P.label)}</span><button class="mini" id="bPng" title="${T("Export the element with its children as PNG with a transparent background")}">⤓ PNG</button></div><div class="path" title="${T("Copy path")}">${esc(P.path)}</div>`+
     (P.inLayout?`<div class="warn">${T("Inside a GUILayoutGroup: the layout sets the position, only the size can change.")}</div>`:"")+`</div>`;
   html += `<div class="sec"><h4>${T("Position and size")} <span class="muted">${T("screen px")}</span></h4><div class="grid2">`+
     numBox("X", x, "rect:x", 1, true)+numBox("Y", y, "rect:y", 1, true)+numBox("W", w, "rect:w", 1, true)+numBox("H", h, "rect:h", 1, true)+`</div></div>`;
@@ -1099,6 +1100,23 @@ async function loadEdits(){
     box.querySelectorAll("[data-eid]").forEach(d=>{ d.onmouseenter=()=>setHover(+d.dataset.eid||0); d.onmouseleave=()=>setHover(0); });
   }catch(e){}
 }
+/** PNG выбранного элемента с прозрачным фоном: плагин рисует его отдельно (DrawManually в RenderTarget). */
+async function exportElementPng(){
+  const P=S.props; if (!P) return;
+  try{
+    status(T("Rendering PNG..."));
+    const url = await api.elementPng(P.id, 8);
+    const a=document.createElement("a"); a.href=url;
+    a.download = (P.type + (P.label.match(/#(\S+)/)?.[1] ? "_"+P.label.match(/#(\S+)/)[1] : "") + ".png").replace(/[\\/:*?"<>|]/g, "_");
+    document.body.appendChild(a); a.click(); a.remove();
+    status(T("PNG downloaded: {0}", a.download));
+  }catch(e){ status(T("PNG failed: {0}", e.message), true); }
+}
+Object.assign(RU, {
+  "Export the element with its children as PNG with a transparent background": "Экспорт элемента с детьми в PNG с прозрачным фоном",
+  "Rendering PNG...": "Рисую PNG...", "PNG downloaded: {0}": "PNG скачан: {0}", "PNG failed: {0}": "PNG не удался: {0}"
+});
+
 async function revertId(id){
   if (S.sel!==id) await select(id);
   const before=snapshot();
@@ -1106,6 +1124,7 @@ async function revertId(id){
 }
 
 function bindProps(){
+  const bPng=$("bPng"); if (bPng) bPng.onclick=()=>exportElementPng();
   propsEl.querySelectorAll(".path").forEach(p=>p.onclick=()=>{ navigator.clipboard?.writeText(p.textContent); status(T("Path copied")); });
   propsEl.querySelectorAll(".num").forEach(bindNum);
   propsEl.querySelectorAll("[data-bool]").forEach(t=>t.onclick=()=>commit(t.dataset.bool, t.classList.contains("on")?"false":"true"));
@@ -1644,6 +1663,7 @@ function makeMock(){
     async rect(i,r){ const n=get(i); const dx=r.x-n.r[0], dy=r.y-n.r[1]; const mv=(m)=>{ m.r[0]+=dx; m.r[1]+=dy; (m.c||[]).forEach(mv); }; if(!n.lg) mv(n); n.r[2]=r.w; n.r[3]=r.h; touch(i,"AbsoluteOffset",`${dx},${dy}`); return P(i); },
     async revert(i){ const f=from.get(i)||{}; const v=pfor(get(i)); Object.assign(v,f); from.delete(i); ver++; return P(i); },
     async lang(){ return {ok:true}; },
+    async elementPng(i){ const n=get(i); const c=document.createElement("canvas"); c.width=n.r[2]+16; c.height=n.r[3]+16; const g=c.getContext("2d"); g.fillStyle="#2a3b33"; g.fillRect(8,8,n.r[2],n.r[3]); g.strokeStyle="#6a9"; g.strokeRect(8.5,8.5,n.r[2]-1,n.r[3]-1); if(n.s){ g.fillStyle="#d8e0dc"; g.font="28px Segoe UI"; g.textBaseline="middle"; g.fillText(n.s,16,8+n.r[3]/2); } return c.toDataURL("image/png"); },
     async select(){ return {ok:true}; }, async hover(){ return {ok:true}; }, async input(ev){ (window.__mockInput=window.__mockInput||[]).push(...ev); return {ok:true}; },
     async kinds(){ return [{type:"GUIFrame",label:"Frame"},{type:"GUITextBlock",label:"Text"},{type:"GUIButton",label:"Button"}]; },
     async add(parent,type){ const pn=get(parent); const pr=pn.r; const w=Math.round(pr[2]*0.3), h=Math.round(pr[3]*0.1); const nn={i:id++,t:type,r:[pr[0]+(pr[2]-w)/2|0,pr[1]+(pr[3]-h)/2|0,w,h],add:true,u:"uidt-"+Math.random().toString(16).slice(2,10),s:type==="GUIFrame"?undefined:"Новый текст",par:pn}; (pn.c=pn.c||[]).push(nn); all.push(nn); ver++; return P(nn.i); },

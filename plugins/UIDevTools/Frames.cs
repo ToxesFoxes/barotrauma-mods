@@ -57,10 +57,108 @@ public static class Frames
     /// <summary>Префикс GUI.DrawCursor: интерфейс нарисован, курсора и подсветки инспектора ещё нет.</summary>
     public static void CaptureInGui(SpriteBatch sb)
     {
-        if (!HasPending) { return; }
+        bool frames = HasPending, elements = HasElementPending;
+        if (!frames && !elements) { return; }
         sb.End();
-        try { Capture(); }
+        try
+        {
+            if (frames) { Capture(); }          // сначала кадр: после смены RenderTarget задний буфер не трогаем
+            if (elements) { RenderElements(sb); }
+        }
         finally { sb.Begin(SpriteSortMode.Deferred, null, GUI.SamplerState, null, GameMain.ScissorTestEnable); }
+    }
+
+    // ------------------------------------------------------------------ PNG одного элемента
+
+    private sealed class ElementRequest
+    {
+        public GUIComponent C = null!;
+        public int Margin;
+        public readonly TaskCompletionSource<byte[]> Tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+    private static readonly List<ElementRequest> elementPending = new();
+    private static bool HasElementPending { get { lock (pendingLock) { return elementPending.Count > 0; } } }
+
+    /// <summary>Смешивание для прозрачного фона: цвет копится домноженным на альфу, альфа - как «поверх».</summary>
+    private static readonly BlendState premulOver = new()
+    {
+        ColorSourceBlend = Blend.SourceAlpha, ColorDestinationBlend = Blend.InverseSourceAlpha,
+        AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.InverseSourceAlpha
+    };
+
+    /// <summary>
+    /// PNG элемента с детьми на прозрачном фоне. Приём из BaroUiPreview (lurmou, MIT,
+    /// github.com/lurmou/BaroUiPreview, BaroUiHost.RenderPanelToPng): RenderTarget2D,
+    /// DrawManually(alsoChildren, recursive), вырезка по Rect с отступом. Здесь фон прозрачный.
+    /// Можно вызывать из любого потока: рисование выполнит поток отрисовки игры.
+    /// </summary>
+    public static byte[] ElementPng(GUIComponent c, int margin, int timeoutMs = 3000)
+    {
+        var r = new ElementRequest { C = c, Margin = Math.Clamp(margin, 0, 256) };
+        lock (pendingLock) { elementPending.Add(r); }
+        if (!r.Tcs.Task.Wait(timeoutMs))
+        {
+            lock (pendingLock) { elementPending.Remove(r); }
+            throw new TimeoutException("no frame drawn (game minimized or loading?)");
+        }
+        return r.Tcs.Task.Result;
+    }
+
+    /// <summary>То же без ожидания: результат придёт в callback (для панели в игре, которая сама в главном потоке).</summary>
+    public static void ElementPngAsync(GUIComponent c, int margin, Action<byte[]?, Exception?> done)
+    {
+        var r = new ElementRequest { C = c, Margin = Math.Clamp(margin, 0, 256) };
+        r.Tcs.Task.ContinueWith(t => done(t.IsCompletedSuccessfully ? t.Result : null, t.Exception?.InnerException));
+        lock (pendingLock) { elementPending.Add(r); }
+    }
+
+    private static void RenderElements(SpriteBatch sb)
+    {
+        ElementRequest[] reqs;
+        lock (pendingLock) { reqs = elementPending.ToArray(); elementPending.Clear(); }
+        var gd = GameMain.Instance.GraphicsDevice;
+        int w = gd.PresentationParameters.BackBufferWidth, h = gd.PresentationParameters.BackBufferHeight;
+        var oldScissor = gd.ScissorRectangle;
+        foreach (var req in reqs)
+        {
+            try
+            {
+                using var rt = new RenderTarget2D(gd, w, h, false, SurfaceFormat.Color, DepthFormat.None);
+                gd.SetRenderTarget(rt);
+                gd.ScissorRectangle = new Rectangle(0, 0, w, h);
+                gd.Clear(Color.Transparent);
+                sb.Begin(SpriteSortMode.Deferred, premulOver, GUI.SamplerState, null, GameMain.ScissorTestEnable);
+                req.C.DrawManually(sb, alsoChildren: true, recursive: true);
+                sb.End();
+                gd.SetRenderTarget(null);
+
+                Rectangle crop = req.C.Rect;
+                int x0 = Math.Clamp(crop.X - req.Margin, 0, w - 1), y0 = Math.Clamp(crop.Y - req.Margin, 0, h - 1);
+                int x1 = Math.Clamp(crop.Right + req.Margin, x0 + 1, w), y1 = Math.Clamp(crop.Bottom + req.Margin, y0 + 1, h);
+                int cw = x1 - x0, ch = y1 - y0;
+                var data = new Color[cw * ch];
+                rt.GetData(0, new Rectangle(x0, y0, cw, ch), data, 0, data.Length);
+                var bytes = MemoryMarshal.AsBytes(data.AsSpan()).ToArray();
+                // цвет накоплен домноженным на альфу - для PNG возвращаем обычный
+                for (int i = 0; i < bytes.Length; i += 4)
+                {
+                    int a = bytes[i + 3];
+                    if (a == 0) { bytes[i] = bytes[i + 1] = bytes[i + 2] = 0; continue; }
+                    if (a == 255) { continue; }
+                    bytes[i] = (byte)Math.Min(255, bytes[i] * 255 / a);
+                    bytes[i + 1] = (byte)Math.Min(255, bytes[i + 1] * 255 / a);
+                    bytes[i + 2] = (byte)Math.Min(255, bytes[i + 2] * 255 / a);
+                }
+                req.Tcs.SetResult(UIDevTools.Png.Encode(bytes, cw, ch, 1, keepAlpha: true));
+            }
+            catch (Exception e)
+            {
+                try { gd.SetRenderTarget(null); } catch { }
+                try { sb.End(); } catch { }
+                req.Tcs.TrySetException(e);
+            }
+        }
+        gd.ScissorRectangle = oldScissor;
     }
 
     /// <summary>Постфикс GameMain.Draw: запасной путь, если интерфейс не рисуется (DisableHUD и т.п.).</summary>

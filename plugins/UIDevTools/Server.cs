@@ -82,6 +82,9 @@ public static class Server
     }
 
     /// <summary>Вызывается из главного потока каждый кадр (постфикс GUI.Update).</summary>
+    /// <summary>Выполнить действие в главном потоке на ближайшем кадре.</summary>
+    public static void Post(Action a) => mainQueue.Enqueue(a);
+
     public static void PumpMainThread()
     {
         int n = 0;
@@ -336,6 +339,13 @@ public static class Server
                     var e = Store.Find(c);
                     return Json(new { code = e == null ? "" : Store.Snippet(e) });
                 }));
+                return;
+
+            case "/api/elementpng":
+                int eid = int.Parse(q["id"]);
+                int margin = q.TryGetValue("margin", out var ms) && int.TryParse(ms, out var mv) ? mv : 8;
+                var comp = OnMain(() => ById(eid) ?? throw new Exception(Lang.L("the element is gone", "элемент пропал")));
+                Respond(s, 200, "image/png", Frames.ElementPng(comp, margin));
                 return;
 
             case "/api/shot":

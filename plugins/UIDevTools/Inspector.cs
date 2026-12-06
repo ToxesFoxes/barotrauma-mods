@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using Barotrauma;
@@ -298,12 +299,13 @@ public static class Inspector
             Stretch = true,
             AbsoluteSpacing = 3
         };
-        new GUITextBlock(new RectTransform(new Vector2(0.14f, 1f), header.RectTransform), "UI DevTools",
+        new GUITextBlock(new RectTransform(new Vector2(0.12f, 1f), header.RectTransform), "UI DevTools",
             textColor: new Color(255, 160, 40), font: GUIStyle.SubHeadingFont);
         Button(header, 0.12f, Lang.L("Pick", "Выбор"), Lang.L("Pick mode (Ctrl+Shift+C)", "Режим выбора (Ctrl+Shift+C)"), () => SetPickMode(true));
-        Button(header, 0.13f, Lang.L("Parent", "Родитель"), Lang.L("Select the parent", "Выбрать родителя"), () => { if (selected?.Parent != null) { pendingSelect = selected.Parent; } });
-        Button(header, 0.13f, Lang.L("Revert", "Откат"), Lang.L("Restore the original values of the selected element", "Вернуть исходные значения выбранного элемента"), RevertSelected);
-        Button(header, 0.13f, Lang.L("Export", "Экспорт"), Lang.L("Write edits to edits.json", "Записать правки в edits.json"), Export);
+        Button(header, 0.11f, Lang.L("Parent", "Родитель"), Lang.L("Select the parent", "Выбрать родителя"), () => { if (selected?.Parent != null) { pendingSelect = selected.Parent; } });
+        Button(header, 0.11f, Lang.L("Revert", "Откат"), Lang.L("Restore the original values of the selected element", "Вернуть исходные значения выбранного элемента"), RevertSelected);
+        Button(header, 0.11f, Lang.L("Export", "Экспорт"), Lang.L("Write edits to edits.json", "Записать правки в edits.json"), Export);
+        Button(header, 0.08f, "PNG", Lang.L("Save the selected element as PNG with a transparent background (exports folder next to the DLL)", "Сохранить выбранный элемент в PNG с прозрачным фоном (папка exports рядом с DLL)"), ExportPng);
         Button(header, 0.1f, "Web", Lang.L("Open the browser editor", "Открыть браузерный редактор"), OpenWeb);
         Button(header, 0.06f, Lang.Ru ? "RU" : "EN", Lang.L("Language: English / Russian", "Язык: английский / русский"), () =>
         {
@@ -719,6 +721,31 @@ public static class Inspector
         RebuildTree();
         UpdateInfo();
         SetStatus(n > 0 ? Lang.L($"Reverted {n} propert{(n == 1 ? "y" : "ies")}", $"Возвращено свойств: {n}") : Lang.L("Nothing to revert", "Нечего возвращать"));
+    }
+
+    /// <summary>PNG выбранного элемента с прозрачным фоном -> exports\Тип_UserData_время.png рядом с DLL.</summary>
+    private static void ExportPng()
+    {
+        if (selected == null) { SetStatus(Lang.L("Select an element first", "Сначала выберите элемент")); return; }
+        string dir = Path.Combine(Path.GetDirectoryName(Store.FilePath ?? "") ?? "", "exports");
+        string name = selected.GetType().Name + (Store.UserDataKey(selected) is string ud ? "_" + ud : "") + "_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".png";
+        foreach (char ch in Path.GetInvalidFileNameChars()) { name = name.Replace(ch, '_'); }
+        string file = Path.Combine(dir, name);
+        SetStatus(Lang.L("Rendering PNG...", "Рисую PNG..."));
+        Frames.ElementPngAsync(selected, 8, (png, err) =>
+        {
+            string msg;
+            try
+            {
+                if (png == null) { throw err ?? new Exception("no image"); }
+                Directory.CreateDirectory(dir);
+                File.WriteAllBytes(file, png);
+                msg = Lang.L("PNG saved: ", "PNG сохранён: ") + file;
+                Plugin.Log("[UIDevTools] " + msg, false);
+            }
+            catch (Exception e) { msg = Lang.L("PNG failed: ", "PNG не удался: ") + e.Message; }
+            Server.Post(() => SetStatus(msg));   // текст панели меняем только в главном потоке
+        });
     }
 
     private static void Export()
