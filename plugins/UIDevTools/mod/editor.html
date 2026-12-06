@@ -146,7 +146,7 @@ select.sel:focus{border-color:var(--accent)}
 <body>
 <div id="app">
   <div id="top">
-    <span class="logo">UI DEVTOOLS</span><span class="chip" title="Editor version">v14</span>
+    <span class="logo">UI DEVTOOLS</span><span class="chip" title="Editor version">v15</span>
     <span class="chip"><span class="dot" id="conn"></span><span id="connText">connecting…</span></span>
     <span class="chip" id="screenChip">—</span>
     <div class="sep"></div>
@@ -173,6 +173,7 @@ select.sel:focus{border-color:var(--accent)}
     <div class="sep"></div>
     <button class="tb" id="bAdd" title="Add a child element to the selection (A)" disabled>＋ Add</button>
     <button class="tb" id="bDel" title="Delete an added element (Delete)" disabled>Delete</button>
+    <button class="tb" id="bRelayout" title="Recalculate the layout to the end: the selected element or the whole screen (GUILayoutGroup, lists, sizes)">⟳ Layout</button>
     <button class="tb" id="bRevert" title="Restore the original values of the selected element" disabled>Revert</button>
     <button class="tb primary" id="bExport" title="Write edits to edits.json (Ctrl+S)">Export</button>
     <button class="tb" id="bHelp" title="Keyboard shortcuts (?)">?</button>
@@ -457,6 +458,7 @@ const api = MOCK ? makeMock() : {
   async add(parent, type){ return postJson("/api/add", {parent, type}); },
   async remove(id){ return postJson("/api/remove", {id}); },
   async lang(l){ return postJson("/api/lang", {lang:l}); },
+  async relayout(id){ return postJson("/api/relayout", {id}); },
   async elementPng(id, margin){ const r = await fetch(`/api/elementpng?id=${id}&margin=${margin}&t=${Date.now()}`); if(!r.ok) throw new Error((await r.text()).slice(0,200)); return URL.createObjectURL(await r.blob()); },
   async shot(step){ const r = await fetch(`/api/shot?step=${step||1}&t=${Date.now()}`); if(!r.ok) throw new Error(await r.text()); return URL.createObjectURL(await r.blob()); },
   async input(events){ return postJson("/api/input", {events}); }
@@ -1556,6 +1558,8 @@ $("bDel").onclick=removeSelected;
 
 $("bRevert").onclick=async()=>{ if(!S.sel) return; const before=snapshot(); try{ const p=await api.revert(S.sel); afterMutation(S.sel, before, p, null); status(T("Original values restored")); }catch(e){ status(e.message,true);} };
 $("bExport").onclick=doExport;
+$("bRelayout").onclick=async()=>{ try{ await api.relayout(S.sel||0); S.v=-1; shotSoon(); if (S.sel) refreshProps(); status(S.sel ? T("Layout of the selected element recalculated") : T("Layout of the whole screen recalculated")); }catch(e){ status(e.message, true); } };
+Object.assign(RU, { "Recalculate the layout to the end: the selected element or the whole screen (GUILayoutGroup, lists, sizes)": "Пересчитать вёрстку до конца: выбранный элемент или весь экран (GUILayoutGroup, списки, размеры)", "⟳ Layout": "⟳ Вёрстка", "Layout of the selected element recalculated": "Вёрстка выбранного элемента пересчитана", "Layout of the whole screen recalculated": "Вёрстка всего экрана пересчитана" });
 $("bHelp").onclick=toggleHelp;
 
 // ---------------- смена языка: статичную разметку переводим обходом, динамику - перерисовкой
@@ -1663,6 +1667,7 @@ function makeMock(){
     async rect(i,r){ const n=get(i); const dx=r.x-n.r[0], dy=r.y-n.r[1]; const mv=(m)=>{ m.r[0]+=dx; m.r[1]+=dy; (m.c||[]).forEach(mv); }; if(!n.lg) mv(n); n.r[2]=r.w; n.r[3]=r.h; touch(i,"AbsoluteOffset",`${dx},${dy}`); return P(i); },
     async revert(i){ const f=from.get(i)||{}; const v=pfor(get(i)); Object.assign(v,f); from.delete(i); ver++; return P(i); },
     async lang(){ return {ok:true}; },
+    async relayout(){ return {ok:true}; },
     async elementPng(i){ const n=get(i); const c=document.createElement("canvas"); c.width=n.r[2]+16; c.height=n.r[3]+16; const g=c.getContext("2d"); g.fillStyle="#2a3b33"; g.fillRect(8,8,n.r[2],n.r[3]); g.strokeStyle="#6a9"; g.strokeRect(8.5,8.5,n.r[2]-1,n.r[3]-1); if(n.s){ g.fillStyle="#d8e0dc"; g.font="28px Segoe UI"; g.textBaseline="middle"; g.fillText(n.s,16,8+n.r[3]/2); } return c.toDataURL("image/png"); },
     async select(){ return {ok:true}; }, async hover(){ return {ok:true}; }, async input(ev){ (window.__mockInput=window.__mockInput||[]).push(...ev); return {ok:true}; },
     async kinds(){ return [{type:"GUIFrame",label:"Frame"},{type:"GUITextBlock",label:"Text"},{type:"GUIButton",label:"Button"}]; },

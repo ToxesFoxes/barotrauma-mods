@@ -189,6 +189,13 @@ public static class Inspector
         {
             SetPickMode(!PickMode);
         }
+        else if (Open && ctrlShift && PlayerInput.KeyHit(Keys.L))
+        {
+            // пересчитать вёрстку до конца: выбранный элемент или весь экран
+            if (selected != null) { ToxesFoxes.Baro.UiLayout.Force(selected); }
+            else { foreach (var r in Roots()) { ToxesFoxes.Baro.UiLayout.Force(r); } }
+            SetStatus(Lang.L("Layout recalculated (Ctrl+Shift+L)", "Вёрстка пересчитана (Ctrl+Shift+L)"));
+        }
     }
 
     // ================================================================== выбор элемента под курсором

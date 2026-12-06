@@ -341,6 +341,16 @@ public static class Server
                 }));
                 return;
 
+            case "/api/relayout":
+                int lid = req.ValueKind == JsonValueKind.Object && req.TryGetProperty("id", out var lidv) ? lidv.GetInt32() : 0;
+                Respond(s, 200, J, OnMain(() =>
+                {
+                    if (lid > 0) { ToxesFoxes.Baro.UiLayout.Force(ById(lid) ?? throw new Exception(Lang.L("the element is gone", "элемент пропал"))); }
+                    else { foreach (var r in Inspector.Roots()) { ToxesFoxes.Baro.UiLayout.Force(r); } }
+                    return Json(new { ok = true });
+                }));
+                return;
+
             case "/api/elementpng":
                 int eid = int.Parse(q["id"]);
                 int margin = q.TryGetValue("margin", out var ms) && int.TryParse(ms, out var mv) ? mv : 8;

@@ -25,6 +25,11 @@
     <Reference Include="XNATypes"><HintPath>$(BaroDir)\XNATypes.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- общий помощник пересчёта вёрстки (shared/ в корне репозитория) -->
+    <Compile Include="..\..\shared\UiLayout.cs" Link="Shared\UiLayout.cs" />
+  </ItemGroup>
+
   <!-- BaroDir и копирование в LocalMods (DLL + mod/: filelist.xml, PluginInfo.xml, editor.html):
        Directory.Build.props / .targets в корне -->
 
